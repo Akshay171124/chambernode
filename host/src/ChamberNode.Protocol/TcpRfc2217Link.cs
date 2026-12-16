@@ -5,9 +5,13 @@ namespace ChamberNode.Protocol;
 /// <summary>
 /// The simulator's serial port, exposed as a TCP socket (RFC 2217). Connects on first use.
 /// Writes are telnet-escaped and reads are unescaped.
+/// The connect is bounded by a fixed <see cref="ConnectTimeout"/> (5 s), separate from the transport's per-attempt
+/// timeout, so an unreachable host fails with an <see cref="IOException"/> instead of waiting for the OS connect timeout.
 /// </summary>
 public sealed class TcpRfc2217Link : IByteLink
 {
+    public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(5);
+
     private readonly string _host;
     private readonly int _port;
     private readonly TcpClient _client = new() { NoDelay = true };
@@ -24,7 +28,16 @@ public sealed class TcpRfc2217Link : IByteLink
     {
         if (_stream is null)
         {
-            await _client.ConnectAsync(_host, _port, ct).ConfigureAwait(false);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(ConnectTimeout);
+            try
+            {
+                await _client.ConnectAsync(_host, _port, cts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                throw new IOException($"Connecting to {_host}:{_port} timed out after {ConnectTimeout.TotalSeconds:F0} s.");
+            }
             _stream = _client.GetStream();
         }
         return _stream;

@@ -53,6 +53,20 @@ public class Rfc2217CodecTests
     }
 
     [Fact]
+    public void Unescape_SubnegotiationSplitAcrossCallsIncludingIacIacInside()
+    {
+        // IAC SB 44 01 IAC IAC C2 IAC SE 55, delivered in pieces that cut every command
+        var codec = new Rfc2217Codec();
+        byte[][] pieces = [[0xFF], [0xFA], [0x2C, 0x01, 0xFF], [0xFF], [0xC2, 0xFF], [0xF0], [0x55]];
+        var data = new List<byte>();
+        foreach (byte[] piece in pieces)
+        {
+            data.AddRange(Unescape(codec, piece));
+        }
+        Assert.Equal(new byte[] { 0x55 }, data);
+    }
+
+    [Fact]
     public async Task TcpLink_DoublesFfOnTheWireAndUnescapesReplies()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

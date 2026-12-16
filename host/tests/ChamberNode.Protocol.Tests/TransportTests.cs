@@ -4,10 +4,14 @@ namespace ChamberNode.Protocol.Tests;
 
 public class TransportTests
 {
-    private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(80);
+    // Generous for tests that expect an answer: a scheduler stall must not turn an attempt into a retry.
+    private static readonly TimeSpan Patient = TimeSpan.FromSeconds(2);
 
-    private static Transport Make(FakeDeviceLink link, byte seq = 10, int attempts = 3) =>
-        new(link, new TransportOptions(Short, attempts, seq));
+    // Only for tests that intentionally time out.
+    private static readonly TimeSpan Short = TimeSpan.FromMilliseconds(50);
+
+    private static Transport Make(FakeDeviceLink link, byte seq = 10, int attempts = 3, TimeSpan? timeout = null) =>
+        new(link, new TransportOptions(timeout ?? Patient, attempts, seq));
 
     [Fact]
     public async Task Send_HappyPath()
@@ -29,7 +33,7 @@ public class TransportTests
         var link = new FakeDeviceLink();
         link.DropNextResponses(1);
 
-        Response r = await Make(link).SendAsync(Commands.Ping, new byte[] { 9 });
+        Response r = await Make(link, timeout: Short).SendAsync(Commands.Ping, new byte[] { 9 });
 
         Assert.Equal(2, r.Attempts);
         Assert.Equal(new byte[] { 9 }, r.Data);
@@ -42,7 +46,7 @@ public class TransportTests
     {
         var link = new FakeDeviceLink();
         link.CorruptNextResponse();
-        var transport = Make(link);
+        var transport = Make(link, timeout: Short);
 
         Response r = await transport.SendAsync(Commands.Ping, new byte[] { 5, 6 });
 
@@ -59,7 +63,7 @@ public class TransportTests
         link.DropNextResponses(int.MaxValue);
 
         var e = await Assert.ThrowsAsync<TransportTimeoutException>(
-            () => Make(link).SendAsync(Commands.Ping, ReadOnlyMemory<byte>.Empty));
+            () => Make(link, timeout: Short).SendAsync(Commands.Ping, ReadOnlyMemory<byte>.Empty));
 
         Assert.Equal(3, e.Attempts);
         Assert.Equal(3, link.RequestsSeen);
@@ -109,7 +113,7 @@ public class TransportTests
     }
 
     [Fact]
-    public async Task Send_LogFrameInSameReadAfterResponseIsNotLost()
+    public async Task Send_LogInSameReadAfterResponseIsRaisedBeforeSendReturns()
     {
         var link = new FakeDeviceLink();
         var logs = new List<string>();
@@ -123,8 +127,40 @@ public class TransportTests
         link.DropNextResponses(1);
 
         Response r = await transport.SendAsync(Commands.Ping, ReadOnlyMemory<byte>.Empty);
+
         Assert.True(r.IsAck);
-        await transport.ListenAsync(TimeSpan.FromMilliseconds(1));
-        Assert.Equal(new[] { "hi" }, logs);
+        Assert.Equal(new[] { "hi" }, logs);  // no later call was needed to see it
+    }
+
+    [Fact]
+    public async Task Send_LateResponseToAttempt1ArrivingDuringAttempt2IsAccepted()
+    {
+        var link = new FakeDeviceLink();
+        link.DropNextResponses(2);  // neither attempt gets an on-time answer
+        var transport = Make(link, timeout: TimeSpan.FromMilliseconds(500));
+
+        Task<Response> send = transport.SendAsync(Commands.Ping, new byte[] { 4 });
+        while (link.RequestsSeen < 2)
+        {
+            await Task.Delay(1);  // wait until attempt 2 is on the wire
+        }
+        link.SendRaw(FrameCodec.Encode(new Frame(10, 0x81, [0, 4])));  // the "late" answer
+
+        Response r = await send;
+        Assert.Equal(2, r.Attempts);
+        Assert.Equal(new byte[] { 4 }, r.Data);
+        Assert.Equal(1, link.Executions);
+    }
+
+    [Fact]
+    public async Task Send_IgnoresSameSeqFrameWithWrongCmd()
+    {
+        var link = new FakeDeviceLink();
+        link.SendRaw(FrameCodec.Encode(new Frame(10, 0x82, [0, 0xEE])));  // seq matches, cmd is not 0x01 | 0x80
+
+        Response r = await Make(link).SendAsync(Commands.Ping, new byte[] { 7 });
+
+        Assert.Equal(1, r.Attempts);
+        Assert.Equal(new byte[] { 7 }, r.Data);
     }
 }

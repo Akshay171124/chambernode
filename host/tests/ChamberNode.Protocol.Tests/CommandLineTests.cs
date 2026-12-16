@@ -80,8 +80,8 @@ public class CommandLineTests
     [Fact]
     public async Task Runner_ChainStopsAtFirstNackAndReturnsOne()
     {
-        var link = new NackingLink();
-        var transport = new Transport(link, new TransportOptions(TimeSpan.FromMilliseconds(80), 3, 0));
+        var link = new ScriptedLink(f => f.Cmd == Commands.SetI2cSpeed ? [(byte)ErrorCode.InvalidArgument] : [0, .. f.Payload]);
+        var transport = new Transport(link, new TransportOptions(TimeSpan.FromSeconds(2), 3, 0));
         var stdout = new StringWriter();
         var stderr = new StringWriter();
 
@@ -93,6 +93,21 @@ public class CommandLineTests
         Assert.Equal("a" + Environment.NewLine, stdout.ToString());
         Assert.Equal("error: InvalidArgument" + Environment.NewLine, stderr.ToString());
         Assert.Equal(2, link.Requests);
+    }
+
+    [Fact]
+    public async Task Runner_MalformedSuccessResponseReturnsTwo()
+    {
+        var link = new ScriptedLink(_ => [0, 0xEF, 0x40]);  // ReadFlashId needs 3 data bytes, this has 2
+        var transport = new Transport(link, new TransportOptions(TimeSpan.FromSeconds(2), 3, 0));
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+
+        int code = await CommandRunner.RunAsync([new ReadFlashIdCommand()], transport, stdout, stderr, CancellationToken.None);
+
+        Assert.Equal(2, code);
+        Assert.Equal("", stdout.ToString());
+        Assert.Equal("error: malformed response (2 data byte(s))" + Environment.NewLine, stderr.ToString());
     }
 
     [Fact]
@@ -109,8 +124,8 @@ public class CommandLineTests
         Assert.Contains("No response", stderr.ToString());
     }
 
-    /// <summary>Echoes pings; answers SetI2cSpeed with InvalidArgument.</summary>
-    private sealed class NackingLink : IByteLink
+    /// <summary>Answers every request with the payload the script returns (status byte first).</summary>
+    private sealed class ScriptedLink(Func<Frame, byte[]> script) : IByteLink
     {
         private readonly FrameParser _parser = new();
         private readonly System.Threading.Channels.Channel<byte[]> _q = System.Threading.Channels.Channel.CreateUnbounded<byte[]>();
@@ -121,8 +136,7 @@ public class CommandLineTests
             foreach (Frame f in _parser.Push(data.Span))
             {
                 Requests++;
-                byte[] payload = f.Cmd == Commands.SetI2cSpeed ? [(byte)ErrorCode.InvalidArgument] : [0, .. f.Payload];
-                _q.Writer.TryWrite(FrameCodec.Encode(new Frame(f.Seq, (byte)(f.Cmd | 0x80), payload)));
+                _q.Writer.TryWrite(FrameCodec.Encode(new Frame(f.Seq, (byte)(f.Cmd | 0x80), script(f))));
             }
             return ValueTask.CompletedTask;
         }

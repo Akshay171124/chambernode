@@ -103,7 +103,7 @@ public sealed class Transport
 
     /// <summary>
     /// Reads until a frame satisfies <paramref name="isMatch"/> (returned) or the time is up (null).
-    /// Log frames are raised; every other non-matching frame is dropped.
+    /// Log frames are raised the moment they are parsed; every other non-matching frame is dropped.
     /// </summary>
     private async Task<Frame?> WaitForAsync(Func<Frame, bool> isMatch, TimeSpan timeout, CancellationToken ct)
     {
@@ -113,15 +113,11 @@ public sealed class Transport
         {
             while (true)
             {
-                // Frames left over from the previous read come first, so none is lost when a match ends a batch early.
+                // Non-log frames left over from the previous read come first, so none is lost when a match ends a batch early.
                 while (_pending.Count > 0)
                 {
                     Frame frame = _pending.Dequeue();
-                    if (frame.Cmd == Commands.Log)
-                    {
-                        RaiseLog(frame);
-                    }
-                    else if (isMatch(frame))
+                    if (isMatch(frame))
                     {
                         return frame;
                     }
@@ -135,7 +131,14 @@ public sealed class Transport
                 }
                 foreach (Frame frame in _parser.Push(_readBuffer.AsSpan(0, n)))
                 {
-                    _pending.Enqueue(frame);
+                    if (frame.Cmd == Commands.Log)
+                    {
+                        RaiseLog(frame);  // raised as soon as received, so a log in the same read as the last response is not lost
+                    }
+                    else
+                    {
+                        _pending.Enqueue(frame);
+                    }
                 }
             }
         }

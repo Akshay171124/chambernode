@@ -131,7 +131,7 @@ The request payload must be empty.
 
 The response payload is 10 bytes. If the service fails, the response is the 2-byte `DeviceError` form (section 5) instead.
 
-Example, vector `read_sensor_response` (`seq` 7, `cmd` 0x82): payload `00 cc 09 00 00 41 2d 89 01 60`. Temperature is 0x000009CC = 2508. Pressure is 0x01892D41 = 25767233, which is 100653.25 Pa. The chip ID is 0x60.
+Example, vector `read_sensor_response` (`seq` 7, `cmd` 0x82): payload `00 cc 09 00 00 41 2d 89 01 60`. Temperature is 0x000009CC = 2508. Pressure is 0x01892D41 = 25767233, which is 100653.25390625 Pa exactly (about 100653.25 Pa). The chip ID is 0x60.
 
 ### ReadFlashId (0x03)
 
@@ -142,9 +142,11 @@ The request payload must be empty.
 | 0 | 1 | u8 | Status |
 | 1 | 3 | u8[3] | JEDEC ID (3 bytes) |
 
+On failure the response is the 2-byte `DeviceError` form (section 5).
+
 ### FlashSelfTest (0x10)
 
-The request payload must be empty. The response payload is the status byte alone (1 byte).
+The request payload must be empty. On success the response payload is the status byte alone (1 byte). On failure it is the 2-byte `DeviceError` form (section 5).
 
 ### SetI2cSpeed (0x11)
 
@@ -153,7 +155,7 @@ The request payload must be empty. The response payload is the status byte alone
 | Request | 0 | u32 LE | I2C clock in Hz. Must be 100000 or 400000. |
 | Response | 0 | u8 | Status |
 
-The request payload must be exactly 4 bytes (`BadLength` otherwise). Any other frequency gets `InvalidArgument`.
+The request payload must be exactly 4 bytes (`BadLength` otherwise). Any other frequency gets `InvalidArgument`. If the device layer fails, the response is the 2-byte `DeviceError` form (section 5).
 
 ### I2cRecover (0x12)
 
@@ -163,6 +165,8 @@ The request payload must be empty.
 |---|---|---|---|
 | 0 | 1 | u8 | Status |
 | 1 | 1 | u8 | Number of clock pulses issued |
+
+On failure the response is the 2-byte `DeviceError` form (section 5), without the pulse count.
 
 ## 5. Status codes
 
@@ -227,10 +231,12 @@ A retry is byte-identical to the original, so exactly one of these cases holds:
 1. The request never arrived intact (lost or corrupted). The device never executed it, the parser dropped it, and the retry executes it once.
 2. The request arrived and the response was lost or corrupted. The retry matches the cache and the device replays the stored response without re-running the command. A command with side effects, such as `FlashSelfTest`, runs once.
 
+The cache is a single entry in the device's RAM. If the device resets between attempts, the entry is lost and the retry executes the command again.
+
 ### Consequences
 
-- A replay returns the stored answer, not a fresh one. If a command failed the first time, a byte-identical request with the same `seq` replays the failure.
-- With the CLI's `--seq n`, two consecutive invocations with the same `n` and the same command, against a device that has not received anything in between, get the replay rather than a fresh execution. With the default random `seq` this is unlikely but not impossible.
+- A replay returns the stored answer, not a fresh one. If a command failed the first time, a request with the same `seq`, the same command and the same payload (the CRC is compared) replays the failure.
+- This concerns separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained command in it takes the next `seq`. If the last request of one invocation (a single command, for example) used `seq` n, and the next invocation starts with `--seq n` and the same command and payload, against a device that has not received anything in between, it gets the replay rather than a fresh execution. With the default random `seq` this is unlikely but not impossible.
 
 ## 7. Parser error handling
 
@@ -270,7 +276,7 @@ The text limit is 255 bytes (one level byte plus 255 text bytes makes the 256-by
 
 Wokwi exposes the firmware's UART as an RFC 2217 TCP server. RFC 2217 builds on the telnet protocol (RFC 854). The host's default link is `--tcp localhost:4000` (`TcpRfc2217Link`); all of this is simulated.
 
-- **IAC escaping.** `0xFF` is telnet's IAC byte. A data byte of `0xFF` is sent as `0xFF 0xFF`. The host doubles every `0xFF` it writes (`Rfc2217Codec.Escape`) and collapses `0xFF 0xFF` to one `0xFF` on read. The protocol itself needs this because `0xFF` can appear anywhere in a frame (it is the COBS code for a 254-byte run, and it can be a CRC or payload byte).
+- **IAC escaping.** `0xFF` is telnet's IAC byte. A data byte of `0xFF` is sent as `0xFF 0xFF`. The host doubles every `0xFF` it writes (`Rfc2217Codec.Escape`) and collapses `0xFF 0xFF` to one `0xFF` on read. Escaping is a telnet/RFC 2217 transport requirement; the ChamberNode framing has no IAC concept. It is needed on this link because `0xFF` can appear anywhere in a frame (it is the COBS code for a 254-byte run, and it can be a CRC or payload byte). A raw serial link carries frames unescaped, so a client for a plain UART must not add IAC escaping.
 - **No negotiation.** The host sends no option negotiation (no WILL, WONT, DO or DONT) and no RFC 2217 control commands, and it never replies to any it receives. On the receive side it discards `IAC WILL/WONT/DO/DONT <option>`, `IAC SB ... IAC SE` sub-negotiations, and two-byte commands such as NOP, without passing them to the frame parser.
 - **Split sequences.** The decoder keeps its state between TCP reads, so an `IAC` at the end of one read followed by `IAC` or an option byte at the start of the next is handled correctly.
 - **A read of only negotiation bytes** produces no data, so the link reads again instead of reporting an empty read, which would mean "closed".

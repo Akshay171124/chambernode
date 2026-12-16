@@ -1,0 +1,5 @@
+{
+  "name": "W25Q32JV",
+  "author": "ChamberNode",
+  "pins": ["CS", "SCK", "MOSI", "MISO", "VCC", "GND"]
+}

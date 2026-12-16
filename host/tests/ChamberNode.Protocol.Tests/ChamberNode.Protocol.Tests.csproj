@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ChamberNode.Protocol\ChamberNode.Protocol.csproj" />
+    <ProjectReference Include="..\..\src\ChamberNode.Cli\ChamberNode.Cli.csproj" />
   </ItemGroup>
 
 </Project>

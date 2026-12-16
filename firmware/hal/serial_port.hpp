@@ -6,8 +6,12 @@
 
 namespace cn {
 
-// Byte stream to the host. Both calls are non-blocking and return the number
-// of bytes actually accepted / produced.
+// Byte stream to the host.
+// write() may block until every byte is queued for transmission, and returns
+// the number of bytes accepted. Callers rely on full writes: main.cpp sends a
+// whole frame per call and does not retry a remainder, so implementations
+// must accept all of `data`.
+// read() never blocks; it returns the number of bytes copied (0 if none).
 class SerialPort {
  public:
   virtual ~SerialPort() = default;

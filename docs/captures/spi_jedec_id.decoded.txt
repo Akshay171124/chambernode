@@ -1,0 +1,16 @@
+spi-1: 7F
+spi-1: 9F
+spi-1: EF
+spi-1: 00
+spi-1: 40
+spi-1: 00
+spi-1: 16
+spi-1: 00
+spi-1: FF
+spi-1: 9F
+spi-1: EF
+spi-1: 00
+spi-1: 40
+spi-1: 00
+spi-1: 16
+spi-1: 00

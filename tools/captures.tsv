@@ -1,0 +1,9 @@
+# name	diagram	cli args	expected exit	decoder	expected annotations (; separated, in order)	extra checks
+i2c_chip_id	diagram.json	ping	0	i2c	Address write: 76;Data write: D0;Start repeat;Address read: 76;Data read: 60	
+i2c_burst_read_100k	diagram.json	read-sensor	0	i2c	Data write: F7;Start repeat;Address read: 76;NACK;Stop	scl-freq-last:80000-105000
+i2c_burst_read_400k	diagram.json	i2c-speed 400000 + read-sensor	0	i2c	Data write: F7;Start repeat;Address read: 76;NACK;Stop	scl-freq-last:300000-420000
+i2c_nack_absent	diagram-sensor-absent.json	read-sensor	1	i2c	Address write: 76;NACK;Stop	
+i2c_bus_recovery	diagram-bus-jammed.json	ping	0	i2c	Data read: 60	scl-rises-before-sda-release:5
+spi_jedec_id	diagram.json	read-flash-id	0	spi=mosi-data:miso-data	9F;EF;40;16	
+spi_page_program_busy	diagram.json	flash-selftest	0	spi=mosi-data	06;20;05;06;02;05;03	
+uart_frame	diagram.json	--seq 16 ping hello	0	uart	@frames:ping_hello_seq16	

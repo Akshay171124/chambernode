@@ -1,0 +1,94 @@
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 76
+i2c-1: ACK
+i2c-1: Data write: D0
+i2c-1: ACK
+i2c-1: Start repeat
+i2c-1: Read
+i2c-1: Address read: 76
+i2c-1: ACK
+i2c-1: Data read: 60
+i2c-1: NACK
+i2c-1: Stop
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 76
+i2c-1: ACK
+i2c-1: Data write: E0
+i2c-1: ACK
+i2c-1: Data write: B6
+i2c-1: ACK
+i2c-1: Stop
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 76
+i2c-1: ACK
+i2c-1: Data write: F3
+i2c-1: ACK
+i2c-1: Start repeat
+i2c-1: Read
+i2c-1: Address read: 76
+i2c-1: ACK
+i2c-1: Data read: 00
+i2c-1: NACK
+i2c-1: Stop
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 76
+i2c-1: ACK
+i2c-1: Data write: 88
+i2c-1: ACK
+i2c-1: Start repeat
+i2c-1: Read
+i2c-1: Address read: 76
+i2c-1: ACK
+i2c-1: Data read: 70
+i2c-1: ACK
+i2c-1: Data read: 6B
+i2c-1: ACK
+i2c-1: Data read: 43
+i2c-1: ACK
+i2c-1: Data read: 67
+i2c-1: ACK
+i2c-1: Data read: 18
+i2c-1: ACK
+i2c-1: Data read: FC
+i2c-1: ACK
+i2c-1: Data read: 7D
+i2c-1: ACK
+i2c-1: Data read: 8E
+i2c-1: ACK
+i2c-1: Data read: 43
+i2c-1: ACK
+i2c-1: Data read: D6
+i2c-1: ACK
+i2c-1: Data read: D0
+i2c-1: ACK
+i2c-1: Data read: 0B
+i2c-1: ACK
+i2c-1: Data read: 27
+i2c-1: ACK
+i2c-1: Data read: 0B
+i2c-1: ACK
+i2c-1: Data read: 8C
+i2c-1: ACK
+i2c-1: Data read: 00
+i2c-1: ACK
+i2c-1: Data read: F9
+i2c-1: ACK
+i2c-1: Data read: FF
+i2c-1: ACK
+i2c-1: Data read: 8C
+i2c-1: ACK
+i2c-1: Data read: 3C
+i2c-1: ACK
+i2c-1: Data read: F8
+i2c-1: ACK
+i2c-1: Data read: C6
+i2c-1: ACK
+i2c-1: Data read: 70
+i2c-1: ACK
+i2c-1: Data read: 17
+i2c-1: NACK
+i2c-1: Stop

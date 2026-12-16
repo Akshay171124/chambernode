@@ -13,10 +13,13 @@ namespace cn {
 // this board); the same Gpio objects drive the lines during bus recovery.
 //
 // Pico SDK results map to Status as:
-//   PICO_ERROR_GENERIC -> Nack     (address not acknowledged)
-//   PICO_ERROR_TIMEOUT -> Timeout
-//   fewer bytes than asked -> BusError (the SDK reports a NACKed data byte
-//                                       this way)
+//   PICO_ERROR_GENERIC    -> Nack     (address not acknowledged)
+//   PICO_ERROR_TIMEOUT    -> Timeout, or Nack if the latched abort source is
+//                            an address/data NACK (happens under the Wokwi
+//                            simulator, not on silicon; see timeoutWasNack in
+//                            the .cpp). The latched interrupts are cleared.
+//   short write count     -> Nack     (the SDK's report of a NACKed data byte)
+//   short read count      -> BusError (never returned by the SDK; defensive)
 class Rp2040I2c : public I2cBus {
  public:
   static constexpr uint32_t kDefaultHz = 100000;

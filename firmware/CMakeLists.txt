@@ -39,6 +39,13 @@ target_include_directories(chambernode_fw PRIVATE ${CHAMBERNODE_FIRMWARE_DIR})
 set_source_files_properties(${CHAMBERNODE_OWN_SOURCES} PROPERTIES
   COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-fno-exceptions;-fno-rtti")
 
+# No heap. Without this the SDK's new_delete.cpp (compiled into this target)
+# supplies operator new/delete on top of malloc/free, and the compiler's
+# deleting destructors (the HAL interfaces have virtual destructors) pull
+# free() and the allocator's state into the image. main.cpp defines a trapping
+# operator delete instead.
+target_compile_definitions(chambernode_fw PRIVATE PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1)
+
 target_link_libraries(chambernode_fw PRIVATE
   pico_stdlib
   hardware_i2c

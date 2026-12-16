@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 
 #include "app/boot_log.hpp"
 #include "app/phase1_services.hpp"
@@ -53,6 +54,8 @@ uint8_t logSeq = 0;
 // sampled. An allowance chosen with a wide margin, not a measured value.
 constexpr uint32_t kPullUpSettleUs = 100;
 
+// serial.write() accepts the whole frame (it blocks until every byte is
+// queued; see SerialPort), so neither caller below handles a partial write.
 void sendLog(const cn::BootLogLine& line) {
   const size_t n = cn::encodeLogFrame(logSeq++, line.level, line.text.data(),
                                       cn::MutableByteSpan(txFrame));
@@ -89,6 +92,14 @@ void serveFrames() {
 }
 
 }  // namespace
+
+// The firmware never allocates. The compiler still references operator delete
+// from the deleting destructors of classes with virtual destructors; nothing
+// calls them. With the SDK's allocation overrides disabled (CMakeLists.txt),
+// these definitions keep free() out of the image, and an accidental delete
+// executes an undefined instruction (HardFault) instead of corrupting memory.
+void operator delete(void*) noexcept { __builtin_trap(); }
+void operator delete(void*, std::size_t) noexcept { __builtin_trap(); }
 
 int main() {
   serial.init();

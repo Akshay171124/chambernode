@@ -18,7 +18,8 @@ class Rp2040Spi : public SpiBus {
   Rp2040Spi(Rp2040Gpio& cs, uint8_t sck, uint8_t mosi, uint8_t miso)
       : cs_(cs), sck_(sck), mosi_(mosi), miso_(miso) {}
 
-  // CS driven high (deselected) first, then the SPI block and its pins.
+  // CS actively driven high (deselected) first, then the SPI block and its
+  // pins. Before this the pad's reset pull-down holds CS weakly low.
   void init();
 
   void select() override;

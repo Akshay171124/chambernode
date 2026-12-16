@@ -20,11 +20,41 @@ constexpr uint32_t kMaxHz = 1000000;  // Fast-mode Plus
 // margin choice, not a datasheet limit.
 constexpr uint32_t kTimeoutBaseUs = 1000;
 
-Status toStatus(int result, size_t expected) {
+// Abort reasons that mean "the target did not acknowledge" (7-bit address
+// or data byte).
+constexpr uint32_t kNoAckAbortBits =
+    I2C_IC_TX_ABRT_SOURCE_ABRT_7B_ADDR_NOACK_BITS | I2C_IC_TX_ABRT_SOURCE_ABRT_TXDATA_NOACK_BITS;
+
+// Called after PICO_ERROR_TIMEOUT. On a timeout the SDK skips its abort
+// handling (pico-sdk 2.3.1 i2c.c:178-179 and 223-224): it never reads
+// IC_TX_ABRT_SOURCE and never clears TX_ABRT or STOP_DET. Read the source
+// first, then clear every latched interrupt (and the source) with one read
+// of IC_CLR_INTR, so nothing stale reaches the next transfer, where the SDK
+// would see the old abort reason and report a NACK that did not happen.
+//
+// On silicon a NACK sets TX_EMPTY, so the SDK takes its normal abort path and
+// returns PICO_ERROR_GENERIC (address) or a short count (data); after a real
+// timeout the source is 0 and the result stays Timeout. The NACK branch here
+// exists for the Wokwi simulator (rp2040js, peripherals/i2c.ts): an address
+// NACK calls abort(ABRT_7B_ADDR_NOACK), which flushes the TX FIFO and raises
+// only TX_ABRT (i2c.ts:225-230, 284-296). TX_EMPTY is only raised when a
+// command is taken from the FIFO (i2c.ts:256-258), so the SDK's TX_EMPTY
+// wait (i2c.c:170-176) runs to its deadline. There, reading the source
+// clears only the source (i2c.ts:434-437); TX_ABRT and STOP_DET stay set
+// until IC_CLR_INTR (i2c.ts:383-396).
+bool timeoutWasNack() {
+  i2c_hw_t* hw = i2c_get_hw(i2c0);
+  const uint32_t source = hw->tx_abrt_source;
+  (void)hw->clr_intr;  // read-to-clear
+  return (source & kNoAckAbortBits) != 0;
+}
+
+// `shortCount` is what a result below `expected` means for this direction.
+Status toStatus(int result, size_t expected, Status shortCount) {
   if (result == PICO_ERROR_GENERIC) return Status::Nack;
-  if (result == PICO_ERROR_TIMEOUT) return Status::Timeout;
-  if (result < 0 || static_cast<size_t>(result) != expected) return Status::BusError;
-  return Status::Ok;
+  if (result == PICO_ERROR_TIMEOUT) return timeoutWasNack() ? Status::Nack : Status::Timeout;
+  if (result < 0) return Status::BusError;
+  return static_cast<size_t>(result) == expected ? Status::Ok : shortCount;
 }
 
 }  // namespace
@@ -48,14 +78,18 @@ Status Rp2040I2c::write(uint8_t addr, ByteSpan data, bool stop) {
   if (data.size == 0 || addr > 0x7F) return Status::InvalidArg;
   const int r = i2c_write_timeout_us(i2c0, addr, data.data, data.size, /*nostop=*/!stop,
                                      timeoutUs(data.size));
-  return toStatus(r, data.size);
+  // A write returns a short count only for ABRT_TXDATA_NOACK (i2c.c:229-231):
+  // the target NACKed a data byte.
+  return toStatus(r, data.size, Status::Nack);
 }
 
 Status Rp2040I2c::read(uint8_t addr, MutableByteSpan data) {
   if (data.size == 0 || addr > 0x7F) return Status::InvalidArg;
   const int r = i2c_read_timeout_us(i2c0, addr, data.data, data.size, /*nostop=*/false,
                                     timeoutUs(data.size));
-  return toStatus(r, data.size);
+  // A read never returns a short count (i2c.c:317-331); BusError is only a
+  // defensive mapping in case it ever does.
+  return toStatus(r, data.size, Status::BusError);
 }
 
 Status Rp2040I2c::writeRead(uint8_t addr, ByteSpan tx, MutableByteSpan rx) {

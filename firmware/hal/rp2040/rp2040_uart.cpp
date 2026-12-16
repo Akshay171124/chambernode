@@ -12,8 +12,10 @@ Rp2040Uart* gInstance = nullptr;
 }  // namespace
 
 void Rp2040Uart::init() {
-  // The UART is enabled (TX idling high) before the pins are routed to it,
-  // so the host never sees a spurious start bit.
+  // The pads come out of reset with the pull-down on, so GP0 already sits
+  // weakly low from reset until this point; only a pull-up on the board can
+  // avoid that. Routing the pins after uart_init() hands TX to a UART that
+  // already idles high, so the routing itself adds no extra low glitch.
   uart_init(uart0, kBaud);
   uart_set_format(uart0, 8, 1, UART_PARITY_NONE);
   gpio_set_function(txPin_, GPIO_FUNC_UART);

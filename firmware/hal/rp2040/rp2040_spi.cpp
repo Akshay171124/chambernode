@@ -6,9 +6,11 @@
 namespace cn {
 
 void Rp2040Spi::init() {
-  // CS first: Rp2040Gpio::init leaves the pin an undriven input, and
-  // setOutput(true) latches the high level before it enables the driver, so
-  // the flash never sees CS driven low here (see Gpio::setOutput).
+  // CS first. From reset until here the pad's pull-down holds CS weakly low;
+  // only a pull-up on the board can avoid that. What this sequence ensures is
+  // that the firmware never actively drives CS low: Rp2040Gpio::init leaves
+  // the pin an undriven input, and setOutput(true) latches the high level
+  // before it enables the driver (see Gpio::setOutput).
   cs_.init();
   cs_.setOutput(true);
   spi_init(spi0, kHz);

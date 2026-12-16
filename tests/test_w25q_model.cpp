@@ -179,7 +179,7 @@ TEST(W25qModel, InstructionsIgnoredWhileBusy) {
   Flash f;
   f.wren();
   f.program(0x0, {0x12});
-  f.program(0x10, {0x34});  // ignored, and WEL is set anyway
+  f.program(0x10, {0x34});  // ignored (WEL is still 1 from the first WREN)
   f.erase(0x0);             // ignored
   f.xfer({0x04});           // WRDI ignored
   EXPECT_EQ(f.mem[0x10], 0xFF);
@@ -220,4 +220,20 @@ TEST(W25qModel, ReadAutoIncrementsAndOpcodeByteIsFF) {
   for (uint32_t i = 0; i < 4; ++i) f.mem[0x10 + i] = uint8_t(0x40 + i);
   const auto in = f.xfer({0x03, 0x00, 0x00, 0x10}, 4);
   EXPECT_EQ(in, (std::vector<uint8_t>{0xFF, 0xFF, 0xFF, 0xFF, 0x40, 0x41, 0x42, 0x43}));
+}
+
+TEST(W25qModel, WrenIgnoredWhileBusy) {
+  Flash f;
+  w25q_model_set_stuck_busy(&f.m, true);  // BUSY with WEL == 0
+  f.wren();
+  EXPECT_EQ(f.sr1(), 0x01);               // WEL still 0
+  w25q_model_set_stuck_busy(&f.m, false);
+  EXPECT_EQ(f.sr1(), 0x00);
+}
+
+TEST(W25qModel, ProgramAddressAtOrAboveSizeIsReducedModuloSize) {
+  Flash f;
+  f.wren();
+  f.program(kSize + 0x10, {0x5A});
+  EXPECT_EQ(f.mem[0x10], 0x5A);
 }

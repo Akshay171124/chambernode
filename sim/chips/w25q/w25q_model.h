@@ -32,6 +32,9 @@
  *  - Programming ANDs the latched byte into memory (NOR cells can only be
  *    cleared by programming). The datasheet does not state what happens when
  *    programming an already-0 bit; AND is the physical behaviour.
+ *  - Program and erase addresses >= size are reduced modulo size. For a
+ *    power-of-two size this masks off the upper address bits (A23-A22 are
+ *    don't-care on a 4 MB part). The datasheet does not state this.
  *  - RDSR1 returns the live SR1 on every byte while CS stays low, so BUSY can
  *    clear in the middle of one CS window as time advances.
  */
@@ -83,7 +86,9 @@ uint8_t w25q_model_next_miso(const w25q_model_t *m);
 void w25q_model_on_mosi(w25q_model_t *m, uint8_t byte);
 /* The instruction executes here (WREN/WRDI/program/erase). */
 void w25q_model_cs_high(w25q_model_t *m);
-/* UINT32_MAX while stuck busy. */
+/* While stuck busy this returns UINT32_MAX and nothing will ever change, so a
+ * caller must not arm a timer for it; check m->stuck_busy (the struct is
+ * public) to tell "stuck" from a long but finite wait. */
 uint32_t w25q_model_busy_remaining_us(const w25q_model_t *m);
 void w25q_model_advance_us(w25q_model_t *m, uint32_t us);
 void w25q_model_set_stuck_busy(w25q_model_t *m, bool stuck);

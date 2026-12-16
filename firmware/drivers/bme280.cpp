@@ -29,6 +29,8 @@ constexpr uint32_t kStartupUs = 2000;
 // the conversion finished; the polling loop below covers the rest.
 constexpr uint32_t kMeasureMaxUs = 6425;
 
+// The timeouts count poll iterations (1 ms sleeps), so on real hardware the
+// wall time is longer by the bus transaction time of each poll.
 constexpr uint32_t kPollIntervalUs = 1000;
 constexpr uint32_t kImUpdateTimeoutUs = 10000;
 constexpr uint32_t kMeasureTimeoutUs = 50000;

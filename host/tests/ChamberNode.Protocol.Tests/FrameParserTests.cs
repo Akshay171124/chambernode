@@ -95,8 +95,65 @@ public class FrameParserTests
         var got = p.Push(Cat(truncated, [0], FrameCodec.Encode(B)));
         Assert.Single(got);
         AssertSame(B, got[0]);
-        Assert.Equal(1u, p.Counters.FramesOk);
-        Assert.Equal(1u, p.Counters.CobsErrors + p.Counters.CrcErrors + p.Counters.LengthErrors + p.Counters.Overflows);
+        AssertCounters(p.Counters, 1, 1, 0, 0, 0);
+    }
+
+    [Fact]
+    public void MissingDelimiterMergesTwoFramesThenRecovers()
+    {
+        var p = new FrameParser();
+        byte[] a = FrameCodec.Encode(A);
+        // A loses its delimiter and merges with B; C follows intact.
+        var got = p.Push(Cat(a[..^1], FrameCodec.Encode(B), FrameCodec.Encode(C)));
+        Assert.Single(got);
+        AssertSame(C, got[0]);
+        AssertCounters(p.Counters, 1, 0, 0, 1, 0);
+    }
+
+    // Same invariant as the C++ RandomSingleCorruptionNeverLosesOtherFrames: 200 seeds,
+    // 50 frames each, one bit flipped in one non-delimiter byte of one frame. Every
+    // untouched frame must still arrive, in order. (System.Random is seeded, so this is
+    // deterministic, but it does not produce the same byte stream as the C++ mt19937.)
+    [Fact]
+    public void RandomSingleCorruptionNeverLosesOtherFrames()
+    {
+        for (int seed = 0; seed < 200; seed++)
+        {
+            var rng = new Random(seed);
+            var msgs = new List<Frame>();
+            var wires = new List<byte[]>();
+            for (int i = 0; i < 50; i++)
+            {
+                var payload = new byte[rng.Next(41)];
+                rng.NextBytes(payload);
+                var m = new Frame((byte)rng.Next(256), (byte)rng.Next(256), payload);
+                msgs.Add(m);
+                wires.Add(FrameCodec.Encode(m));
+            }
+            int victim = rng.Next(msgs.Count);
+            int byteIdx = rng.Next(wires[victim].Length - 1);  // never the delimiter
+            wires[victim][byteIdx] ^= (byte)(1 << rng.Next(8));
+
+            var p = new FrameParser();
+            var got = p.Push(wires.SelectMany(w => w).ToArray());
+
+            Assert.True(p.Counters.FramesOk >= 49, $"seed {seed}");
+            int next = 0;
+            for (int i = 0; i < msgs.Count; i++)
+            {
+                if (i == victim)
+                {
+                    continue;
+                }
+                while (next < got.Count && !(got[next].Seq == msgs[i].Seq && got[next].Cmd == msgs[i].Cmd
+                    && got[next].Payload.AsSpan().SequenceEqual(msgs[i].Payload)))
+                {
+                    next++;
+                }
+                Assert.True(next < got.Count, $"seed {seed} lost frame {i}");
+                next++;
+            }
+        }
     }
 
     [Fact]
@@ -113,10 +170,10 @@ public class FrameParserTests
     [Fact]
     public void EncodedLimitIs264Bytes()
     {
-        // 264 non-zero bytes fit (the delimiter then ends a bad frame); the 265th overflows.
+        // 264 non-zero bytes fit (the delimiter then ends a bad frame, here a COBS error); the 265th overflows.
         var fits = new FrameParser();
         fits.Push(Cat(Enumerable.Repeat((byte)0x55, 264).ToArray(), [0]));
-        Assert.Equal(0u, fits.Counters.Overflows);
+        AssertCounters(fits.Counters, 0, 1, 0, 0, 0);
 
         var over = new FrameParser();
         over.Push(Cat(Enumerable.Repeat((byte)0x55, 265).ToArray(), [0]));
@@ -161,7 +218,9 @@ public class FrameParserTests
     [Fact]
     public void SharedFrameVectorsParseFromWire()
     {
-        foreach (object[] c in VectorFiles.Frames())
+        var cases = VectorFiles.Frames().ToList();
+        Assert.Equal(6, cases.Count);  // an empty or truncated vector file must fail, not pass vacuously
+        foreach (object[] c in cases)
         {
             var p = new FrameParser();
             var got = p.Push(VectorFiles.Hex((string)c[4]));

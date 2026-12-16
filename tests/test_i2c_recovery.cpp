@@ -50,3 +50,24 @@ TEST(I2cRecovery, PulsesUseHalfPeriodTiming) {
   // 1 settle + 2 pulses x 2 half periods + 4 around the STOP.
   EXPECT_EQ(clock.nowUs(), (1u + 2u * 2u + 4u) * 5u);
 }
+
+// Task 15 measures this on the real capture: SCL rising edges seen before the
+// first SDA rising edge equals the number of recovery clocks.
+TEST(I2cRecovery, SclRisesBeforeFirstSdaRiseEqualsReleaseCount) {
+  FakeI2cLines lines(/*releaseAfterPulses=*/5);
+  FakeClock clock;
+  uint8_t pulses = 0;
+  ASSERT_EQ(cn::recoverI2cBus(lines.sda(), lines.scl(), clock, 5, pulses), cn::Status::Ok);
+  int sclRises = 0;
+  bool found = false;
+  for (const auto& e : lines.events()) {
+    if (e.isSda && e.rising) {
+      found = true;
+      break;
+    }
+    if (!e.isSda && e.rising) ++sclRises;
+  }
+  EXPECT_TRUE(found);
+  EXPECT_EQ(sclRises, 5);
+  EXPECT_EQ(pulses, 5);
+}

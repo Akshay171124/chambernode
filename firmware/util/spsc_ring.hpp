@@ -26,7 +26,9 @@ class SpscRing {
     const uint32_t h = head_.load(std::memory_order_relaxed);
     const uint32_t t = tail_.load(std::memory_order_acquire);
     if (h - t == N) {
-      dropped_.fetch_add(1, std::memory_order_relaxed);
+      // Single writer (the producer): plain load+store stays lock-free on
+      // Cortex-M0+, where fetch_add would need an atomic library call.
+      dropped_.store(dropped_.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
       return false;
     }
     buf_[h & kMask] = v;

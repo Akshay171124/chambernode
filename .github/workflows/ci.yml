@@ -31,3 +31,43 @@ jobs:
           dotnet-version: 10.0.x
       - name: Test
         run: dotnet test host/ChamberNode.sln
+
+  firmware-build:
+    runs-on: ubuntu-24.04
+    env:
+      ARM_TOOLCHAIN: arm-gnu-toolchain-14.3.rel1-x86_64-arm-none-eabi
+      # Published by Arm next to the tarball (<tarball>.sha256asc).
+      ARM_TOOLCHAIN_SHA256: 8f6903f8ceb084d9227b9ef991490413014d991874a1e34074443c2a72b14dbd
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Download Arm GNU toolchain 14.3.rel1
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$ARM_TOOLCHAIN.tar.xz" \
+            "https://developer.arm.com/-/media/Files/downloads/gnu/14.3.rel1/binrel/$ARM_TOOLCHAIN.tar.xz"
+          echo "$ARM_TOOLCHAIN_SHA256  $RUNNER_TEMP/$ARM_TOOLCHAIN.tar.xz" | sha256sum -c -
+          tar -xJf "$RUNNER_TEMP/$ARM_TOOLCHAIN.tar.xz" -C "$RUNNER_TEMP"
+      - name: Check out Pico SDK 2.3.1
+        uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.3.1
+          path: pico-sdk
+          submodules: false
+      # The SDK clones picotool 2.3.1 from GitHub and builds it (host g++,
+      # no libusb) the first time, to write the UF2.
+      - name: Build firmware
+        env:
+          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+          PICO_TOOLCHAIN_PATH: ${{ runner.temp }}/${{ env.ARM_TOOLCHAIN }}
+        run: |
+          make firmware
+          ls -l build/firmware/chambernode_fw.uf2 build/firmware/chambernode_fw.elf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/firmware/chambernode_fw.uf2
+            build/firmware/chambernode_fw.elf
+          if-no-files-found: error

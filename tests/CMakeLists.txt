@@ -26,19 +26,10 @@ enable_testing()
 include(GoogleTest)
 
 file(GLOB CHAMBERNODE_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp)
-set(CHAMBERNODE_FIRMWARE_SOURCES
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/hal/i2c_recovery.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/crc16.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/cobs.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drivers/bme280_compensation.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drivers/bme280.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame_parser.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/dispatcher.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/log_frame.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drivers/w25q_flash.cpp)
-add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES} ${CHAMBERNODE_FIRMWARE_SOURCES})
-target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../firmware/core.cmake)
+add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES} ${CHAMBERNODE_FIRMWARE_SOURCES}
+  ${CHAMBERNODE_APP_SOURCES})
+target_include_directories(chambernode_tests PRIVATE ${CHAMBERNODE_FIRMWARE_DIR})
 target_sources(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips/bme280/bme280_model.c)
 target_sources(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips/w25q/w25q_model.c)
 target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips)

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>chambernode</AssemblyName>
+    <RootNamespace>ChamberNode.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ChamberNode.Protocol\ChamberNode.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>

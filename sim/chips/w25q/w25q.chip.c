@@ -11,11 +11,15 @@
 #include <stdint.h>
 #include <stdio.h>
 
-/* Backing store. The part is 4 MB (JEDEC capacity 0x16), but Wokwi limits a
- * chip's WASM memory to 64 pages (4 MiB in total, code and stack included),
- * so a 4 MiB array does not load ("requires 66 memory pages"). 2 MiB fits;
- * the model reduces addresses modulo this size, so A21 is ignored and the
- * upper half of the address space aliases the lower half. */
+/* Backing store. JEDEC reports a 4 MiB part (capacity byte 0x16), but Wokwi
+ * caps a chip at 64 WASM pages (4 MiB in total, code and stack included). A
+ * 4 MiB array failed to load with:
+ *   Failed to load chip-w25q: Error: chip-w25q requires 66 memory pages,
+ *   more than the 64 page limit
+ * so the backing store is 2 MiB. The model reduces addresses modulo this
+ * size, so addresses >= 2 MiB alias the lower half. Phase 1 writes only the
+ * self-test sector 0x3FF000, which stays contiguous under the wrap (it lands
+ * at 0x1FF000). A sparse store is planned for Phase 2. */
 #define FLASH_SIZE (2u * 1024u * 1024u)
 
 typedef struct {

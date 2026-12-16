@@ -12,9 +12,10 @@ class W25qFakeDevice : public FakeSpiDevice {
  public:
   static constexpr uint32_t kSize = 4u * 1024u * 1024u;
 
-  explicit W25qFakeDevice(FakeClock& clock, uint8_t manufacturer = 0xEF)
+  explicit W25qFakeDevice(FakeClock& clock, uint8_t manufacturer = 0xEF,
+                          uint8_t type = 0x40, uint8_t capacity = 0x16)
       : mem_(kSize) {
-    w25q_model_init(&model_, mem_.data(), kSize, manufacturer, 0x40, 0x16);
+    w25q_model_init(&model_, mem_.data(), kSize, manufacturer, type, capacity);
     clock.onAdvance([this](uint32_t us) { w25q_model_advance_us(&model_, us); });
   }
   W25qFakeDevice(const W25qFakeDevice&) = delete;
@@ -27,6 +28,16 @@ class W25qFakeDevice : public FakeSpiDevice {
     return miso;
   }
   void deselect() override { w25q_model_cs_high(&model_); }
+
+  // Sets WEL through the model's public API (a real WREN transaction), then
+  // makes BUSY stick: the state of a chip that accepted a write enable and
+  // never finishes. (WREN is ignored while busy, so the order matters.)
+  void armWelThenStick() {
+    w25q_model_cs_low(&model_);
+    w25q_model_on_mosi(&model_, 0x06);
+    w25q_model_cs_high(&model_);
+    w25q_model_set_stuck_busy(&model_, true);
+  }
 
   w25q_model_t& model() { return model_; }
   std::vector<uint8_t>& memory() { return mem_; }

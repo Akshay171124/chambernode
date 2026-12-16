@@ -17,6 +17,8 @@ constexpr uint8_t kSr1Busy = 0x01;
 constexpr uint8_t kSr1Wel = 0x02;
 
 constexpr uint8_t kWinbondManufacturer = 0xEF;  // section 8.1.1 p.21
+constexpr uint8_t kMemoryType = 0x40;           // W25Q32JV (IQ/JQ)
+constexpr uint8_t kCapacityCode = 0x16;
 
 // Timeouts use the MAXIMUM values (AC section 9.6 p.64-65), not typical:
 // tPP max 3 ms, tSE (4 KB) max 400 ms.
@@ -75,7 +77,12 @@ Status W25qFlash::init() {
   const Status s = readJedecId(id);
   if (s != Status::Ok) return s;
   id_ = id;
-  if (id.manufacturer != kWinbondManufacturer) return Status::WrongDevice;
+  // Full ID, not just the maker: capacity is fixed at 4 MiB, so a smaller
+  // Winbond part (e.g. W25Q16, EF 40 15) would silently alias addresses.
+  if (id.manufacturer != kWinbondManufacturer || id.memoryType != kMemoryType ||
+      id.capacity != kCapacityCode) {
+    return Status::WrongDevice;
+  }
   return Status::Ok;
 }
 
@@ -111,7 +118,6 @@ Status W25qFlash::writeEnable() {
 }
 
 Status W25qFlash::waitReady(uint32_t timeoutUs, uint32_t pollIntervalUs) {
-  lastBusyPolls_ = 0;
   const uint64_t start = clock_.nowUs();
   for (;;) {
     uint8_t sr1 = 0;
@@ -126,6 +132,7 @@ Status W25qFlash::waitReady(uint32_t timeoutUs, uint32_t pollIntervalUs) {
 
 Status W25qFlash::eraseSector(uint32_t addr) {
   if (addr % kSectorSize != 0 || addr >= kCapacityBytes) return Status::InvalidArg;
+  lastBusyPolls_ = 0;
   Status s = writeEnable();
   if (s != Status::Ok) return s;
   {
@@ -139,6 +146,7 @@ Status W25qFlash::eraseSector(uint32_t addr) {
 }
 
 Status W25qFlash::programChunk(uint32_t addr, ByteSpan data) {
+  lastBusyPolls_ = 0;
   Status s = writeEnable();
   if (s != Status::Ok) return s;
   {

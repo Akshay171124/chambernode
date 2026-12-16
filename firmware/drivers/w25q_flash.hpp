@@ -20,6 +20,12 @@ struct JedecId {
 // proves things itself: the JEDEC ID proves a chip answers (init), the WEL
 // bit proves a write was enabled (every program/erase), and programVerified
 // reads the data back to prove the cells took it.
+//
+// Targets the W25Q32JV only (JEDEC EF 40 16, 4 MiB).
+//
+// Call init() first and treat its success as a precondition. An absent chip
+// reads as all 0xFF, which looks exactly like erased flash, and program/erase
+// on it end in Timeout.
 class W25qFlash {
  public:
   static constexpr uint32_t kPageSize = 256;
@@ -28,9 +34,9 @@ class W25qFlash {
 
   W25qFlash(SpiBus& spi, Clock& clock) : spi_(spi), clock_(clock) {}
 
-  // Reads the JEDEC ID in one CS window. Any manufacturer other than 0xEF
-  // (including an absent chip, which reads FF FF FF) is WrongDevice. Returns
-  // before any status polling, so it cannot hang on a missing chip.
+  // Reads the JEDEC ID in one CS window; anything but EF 40 16 (including an
+  // absent chip, which reads FF FF FF) is WrongDevice. Returns before any
+  // status polling, so it cannot hang on a missing chip.
   [[nodiscard]] Status init();
   [[nodiscard]] Status readJedecId(JedecId& out);
   [[nodiscard]] Status readStatus1(uint8_t& out);

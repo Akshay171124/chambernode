@@ -17,7 +17,8 @@ struct Rig {
   FakeSpiBus bus;
   W25qFakeDevice dev;
   cn::W25qFlash flash;
-  explicit Rig(uint8_t mfr = 0xEF) : dev(clock, mfr), flash(bus, clock) { bus.attach(dev); }
+  explicit Rig(uint8_t mfr = 0xEF, uint8_t type = 0x40, uint8_t cap = 0x16)
+      : dev(clock, mfr, type, cap), flash(bus, clock) { bus.attach(dev); }
 
   cn::Status program(uint32_t addr, const Bytes& d) {
     return flash.program(addr, cn::ByteSpan(d.data(), d.size()));
@@ -55,6 +56,17 @@ TEST(W25qFlash, NonWinbondIsWrongDevice) {
   Rig r(0xC2);
   EXPECT_EQ(r.flash.init(), cn::Status::WrongDevice);
   EXPECT_EQ(r.bus.windows().size(), 1u);
+}
+
+TEST(W25qFlash, WrongCapacityIsWrongDevice) {
+  Rig r(0xEF, 0x40, 0x15);  // W25Q16: same maker and type, half the size
+  EXPECT_EQ(r.flash.init(), cn::Status::WrongDevice);
+  EXPECT_EQ(r.bus.windows().size(), 1u);
+}
+
+TEST(W25qFlash, WrongTypeIsWrongDevice) {
+  Rig r(0xEF, 0x70, 0x16);
+  EXPECT_EQ(r.flash.init(), cn::Status::WrongDevice);
 }
 
 TEST(W25qFlash, UnalignedEraseRejected) {
@@ -157,10 +169,19 @@ TEST(W25qFlash, WelNotSetIsBusError) {
   EXPECT_EQ(r.dev.memory()[0], 0xFF);
 }
 
+TEST(W25qFlash, LastBusyPollsResetOnFailedOperation) {
+  Rig r;
+  ASSERT_EQ(r.flash.eraseSector(0), cn::Status::Ok);
+  ASSERT_GE(r.flash.lastBusyPolls(), 2u);
+  w25q_model_set_stuck_busy(&r.dev.model(), true);  // WREN ignored, WEL stays 0
+  Bytes d(1, 0x55);
+  EXPECT_EQ(r.program(0, d), cn::Status::BusError);
+  EXPECT_EQ(r.flash.lastBusyPolls(), 0u);
+}
+
 TEST(W25qFlash, StuckBusyTimesOutAtMaxTpp) {
   Rig r;
-  w25q_model_set_stuck_busy(&r.dev.model(), true);
-  r.dev.model().wel = true;  // let the WEL check pass so the wait loop is reached
+  r.dev.armWelThenStick();  // WEL=1 and BUSY=1 so the wait loop is reached
   Bytes d(1, 0x55);
   const uint64_t t0 = r.clock.nowUs();
   EXPECT_EQ(r.program(0, d), cn::Status::Timeout);
@@ -171,13 +192,28 @@ TEST(W25qFlash, StuckBusyTimesOutAtMaxTpp) {
 
 TEST(W25qFlash, StuckBusyEraseTimesOutAtMaxTse) {
   Rig r;
-  w25q_model_set_stuck_busy(&r.dev.model(), true);
-  r.dev.model().wel = true;
+  r.dev.armWelThenStick();
   const uint64_t t0 = r.clock.nowUs();
   EXPECT_EQ(r.flash.eraseSector(0), cn::Status::Timeout);
   const uint64_t elapsed = r.clock.nowUs() - t0;
   EXPECT_GE(elapsed, 400000u);
   EXPECT_LT(elapsed, 401000u);
+}
+
+TEST(W25qFlash, ReadEndingAtCapacityIsOk) {
+  Rig r;
+  const uint32_t last = W25qFakeDevice::kSize - 16;
+  for (uint32_t i = 0; i < 16; ++i) r.dev.memory()[last + i] = uint8_t(0xA0 + i);
+  const Bytes got = r.read(last, 16);
+  for (uint32_t i = 0; i < 16; ++i) EXPECT_EQ(got[i], uint8_t(0xA0 + i));
+}
+
+TEST(W25qFlash, ProgramEndingAtCapacityIsOk) {
+  Rig r;
+  const uint32_t last = W25qFakeDevice::kSize - cn::W25qFlash::kPageSize;
+  Bytes d(cn::W25qFlash::kPageSize, 0x3C);
+  EXPECT_EQ(r.program(last, d), cn::Status::Ok);
+  EXPECT_EQ(r.read(last, d.size()), d);
 }
 
 TEST(W25qFlash, ReadIsOneWindow) {

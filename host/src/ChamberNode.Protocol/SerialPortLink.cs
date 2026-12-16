@@ -87,9 +87,14 @@ public sealed class SerialPortLink : IByteLink
             {
                 _leftover = await _incoming.Reader.ReadAsync(ct).ConfigureAwait(false);
             }
+            catch (ChannelClosedException e) when (e.InnerException is not null)
+            {
+                // The read thread faulted (e.g. the device was unplugged): keep the cause.
+                throw new IOException($"Serial read failed: {e.InnerException.Message}", e.InnerException);
+            }
             catch (ChannelClosedException)
             {
-                return 0;
+                return 0;  // clean completion: end of stream
             }
         }
         int n = Math.Min(_leftover.Length, buffer.Length);

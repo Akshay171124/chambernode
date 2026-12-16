@@ -1,14 +1,16 @@
 #include "drivers/bme280_compensation.hpp"
 
+#include <cstddef>
+
 namespace cn {
 
 namespace {
 
-uint16_t le16(const std::array<uint8_t, 24>& raw, size_t at) {
+uint16_t le16(const std::array<uint8_t, 24>& raw, std::size_t at) {
   return static_cast<uint16_t>(raw[at] | (raw[at + 1] << 8));
 }
 
-int16_t le16s(const std::array<uint8_t, 24>& raw, size_t at) {
+int16_t le16s(const std::array<uint8_t, 24>& raw, std::size_t at) {
   return static_cast<int16_t>(le16(raw, at));
 }
 

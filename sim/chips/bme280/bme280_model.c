@@ -89,6 +89,10 @@ void bme280_model_set_environment(bme280_model_t *m, double temp_c, double press
 
 /* ---- compensation (datasheet 4.2.3, written here in C) ------------------ */
 
+/* Right shifts of negative signed values are implementation-defined in C11;
+ * GCC and Clang (including the Wokwi WASM build) make them arithmetic, as the
+ * datasheet assumes. */
+
 static calib_t load_calib(const bme280_model_t *m) {
   const uint8_t *r = &m->regs[REG_CALIB_START];
   uint16_t v[12];
@@ -216,6 +220,10 @@ static void store_adc(bme280_model_t *m, uint8_t reg, int32_t adc) {
   m->regs[reg + 2] = (uint8_t)((adc & 0xF) << 4);
 }
 
+/* With osrs_t == 0 the temperature registers read 0x80000, but pressure is
+ * still searched using the true temperature's t_fine. A driver deriving t_fine
+ * from 0x80000 gets a different pressure; on real silicon P is not meaningful
+ * in that configuration. */
 static void complete_measurement(bme280_model_t *m) {
   const unsigned osrs_t = (m->regs[REG_CTRL_MEAS] >> 5) & 7u;
   const unsigned osrs_p = (m->regs[REG_CTRL_MEAS] >> 2) & 7u;

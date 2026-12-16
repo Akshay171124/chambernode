@@ -11,7 +11,12 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#define FLASH_SIZE (4u * 1024u * 1024u)
+/* Backing store. The part is 4 MB (JEDEC capacity 0x16), but Wokwi limits a
+ * chip's WASM memory to 64 pages (4 MiB in total, code and stack included),
+ * so a 4 MiB array does not load ("requires 66 memory pages"). 2 MiB fits;
+ * the model reduces addresses modulo this size, so A21 is ignored and the
+ * upper half of the address space aliases the lower half. */
+#define FLASH_SIZE (2u * 1024u * 1024u)
 
 typedef struct {
   w25q_model_t model;

@@ -1,0 +1,5 @@
+{
+  "name": "Bus Jammer",
+  "author": "ChamberNode",
+  "pins": ["SDA", "SCL"]
+}

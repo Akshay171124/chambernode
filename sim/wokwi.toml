@@ -1,0 +1,17 @@
+[wokwi]
+version = 1
+firmware = '../build/firmware/chambernode_fw.uf2'
+elf = '../build/firmware/chambernode_fw.elf'
+rfc2217ServerPort = 4000
+
+[[chip]]
+name = 'bme280'
+binary = '../build/chips/bme280.chip.wasm'
+
+[[chip]]
+name = 'w25q'
+binary = '../build/chips/w25q.chip.wasm'
+
+[[chip]]
+name = 'bus-jammer'
+binary = '../build/chips/bus_jammer.chip.wasm'

@@ -132,3 +132,38 @@ TEST(Frame, DecodeDetectsLengthMismatch) {
   EXPECT_EQ(cn::decodeFrame(cn::ByteSpan(lying.data(), lying.size()), out, crc),
             cn::FrameError::LengthMismatch);
 }
+
+namespace {
+
+// Self-consistent decoded frame with `n` payload bytes and a valid CRC, built
+// without going through Frame (whose payload is capped at kMaxPayload).
+std::vector<uint8_t> consistentRaw(size_t n) {
+  std::vector<uint8_t> raw = {1, 2, static_cast<uint8_t>(n & 0xFF), static_cast<uint8_t>(n >> 8)};
+  for (size_t i = 0; i < n; ++i) raw.push_back(static_cast<uint8_t>(i + 1));
+  const uint16_t crc = cn::crc16CcittFalse(cn::ByteSpan(raw.data(), raw.size()));
+  raw.push_back(static_cast<uint8_t>(crc & 0xFF));
+  raw.push_back(static_cast<uint8_t>(crc >> 8));
+  return raw;
+}
+
+}  // namespace
+
+TEST(Frame, DecodeAcceptsConsistent256ByteBoundary) {
+  const auto raw = consistentRaw(256);
+  ASSERT_EQ(raw.size(), cn::kMaxDecodedFrame);
+  cn::Frame out;
+  uint16_t crc = 0;
+  ASSERT_EQ(cn::decodeFrame(cn::ByteSpan(raw.data(), raw.size()), out, crc), cn::FrameError::Ok);
+  EXPECT_EQ(out.len, 256u);
+  EXPECT_EQ(out.payload[255], 0);  // i + 1 wraps: 256 -> 0
+  EXPECT_EQ(out.payload[0], 1);
+}
+
+TEST(Frame, DecodeRejectsSelfConsistentOversizedLength) {
+  const auto raw = consistentRaw(257);  // len = 257 matches the size, and the CRC is valid
+  ASSERT_EQ(raw.size(), cn::kMaxDecodedFrame + 1);
+  cn::Frame out;
+  uint16_t crc = 0;
+  EXPECT_EQ(cn::decodeFrame(cn::ByteSpan(raw.data(), raw.size()), out, crc),
+            cn::FrameError::LengthMismatch);
+}

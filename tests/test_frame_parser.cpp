@@ -88,14 +88,38 @@ TEST(FrameParser, LeadingDelimitersIgnored) {
 TEST(FrameParser, BitFlipIsDroppedThenRecovers) {
   cn::FrameParser p;
   Bytes a = wire(kA);
-  a[4] ^= 0x08;  // bit 3 of byte 4
+  ASSERT_NE(a[6], 0x00);
+  a[6] ^= 0x08;  // payload byte, result is non-zero: pure CRC failure
+  ASSERT_NE(a[6], 0x00);
   Bytes in = a;
   append(in, wire(kB));
   const auto got = feed(p, in);
   ASSERT_EQ(got.size(), 1u);
   EXPECT_TRUE(got[0].payload == kB.payload && got[0].seq == kB.seq);
-  EXPECT_EQ(p.counters().crcErrors + p.counters().cobsErrors, 1u);
   EXPECT_EQ(p.counters().framesOk, 1u);
+  EXPECT_EQ(p.counters().crcErrors, 1u);
+  EXPECT_EQ(p.counters().cobsErrors, 0u);
+  EXPECT_EQ(p.counters().lengthErrors, 0u);
+  EXPECT_EQ(p.counters().overflows, 0u);
+}
+
+TEST(FrameParser, BitFlipCreatingDelimiterSplitsFrameThenRecovers) {
+  cn::FrameParser p;
+  Bytes a = wire(kA);
+  ASSERT_EQ(a[4], 0x08);  // COBS code byte; bit 3 cleared gives 0x00
+  a[4] ^= 0x08;
+  Bytes in = a;
+  append(in, wire(kB));
+  const auto got = feed(p, in);
+  ASSERT_EQ(got.size(), 1u);
+  EXPECT_EQ(got[0].seq, kB.seq);
+  // Fragment 1 (04 10 01 05) decodes to 3 bytes -> TooShort; fragment 2 has a
+  // code byte pointing past its end -> COBS Truncated.
+  EXPECT_EQ(p.counters().framesOk, 1u);
+  EXPECT_EQ(p.counters().lengthErrors, 1u);
+  EXPECT_EQ(p.counters().cobsErrors, 1u);
+  EXPECT_EQ(p.counters().crcErrors, 0u);
+  EXPECT_EQ(p.counters().overflows, 0u);
 }
 
 TEST(FrameParser, TruncatedFrameRecovers) {

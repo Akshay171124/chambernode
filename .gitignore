@@ -1,0 +1,6 @@
+build/
+bin/
+obj/
+*.wokwi.log
+sim/chips/**/wokwi-api.h
+.DS_Store

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the shared CRC-16 and COBS test vectors (stdlib only).
+"""Generate the shared CRC-16, COBS and frame test vectors (stdlib only).
 
 Run as `python3 -I tools/gen_vectors.py` to write tests/vectors/*.json, or with
 `--check` to exit 1 if the committed files are stale.
@@ -110,6 +110,32 @@ def build_cobs_cases():
     return {"cases": cases}
 
 
+def build_frame(seq: int, cmd: int, payload: bytes) -> bytes:
+    """Wire bytes: COBS(seq cmd len_le payload crc_le) + 0x00. CRC covers seq..payload."""
+    body = bytes([seq, cmd]) + len(payload).to_bytes(2, "little") + payload
+    body += crc16_ccitt_false(body).to_bytes(2, "little")
+    return cobs_encode(body) + b"\x00"
+
+
+FRAME_CASES = [
+    ("ping_empty", 0x00, 0x01, b""),
+    ("ping_hello_seq16", 0x10, 0x01, b"hello"),
+    ("payload_with_zeros", 0x01, 0x01, bytes.fromhex("0011000022")),
+    ("max_payload_ramp", 0x02, 0x01, bytes(i & 0xFF for i in range(256))),
+    ("nonzero_254", 0x03, 0x01, _run(1, 254)),
+    ("read_sensor_response", 0x07, 0x82, bytes.fromhex("00CC09000041" "2D890160")),
+]
+
+
+def build_frame_cases():
+    return {
+        "cases": [
+            {"name": n, "seq": s, "cmd": c, "payload_hex": p.hex(), "wire_hex": build_frame(s, c, p).hex()}
+            for n, s, c, p in FRAME_CASES
+        ]
+    }
+
+
 def self_check():
     assert crc16_ccitt_false(b"123456789") == 0x29B1, "CRC-16/CCITT-FALSE check value"
     assert crc16_ccitt_false(b"") == 0xFFFF
@@ -126,7 +152,8 @@ def render(doc) -> str:
 def main(argv):
     check = "--check" in argv
     self_check()
-    files = {"crc16.json": render(build_crc_cases()), "cobs.json": render(build_cobs_cases())}
+    files = {"crc16.json": render(build_crc_cases()), "cobs.json": render(build_cobs_cases()),
+             "frames.json": render(build_frame_cases())}
     stale = False
     for name, text in files.items():
         path = VECTORS_DIR / name

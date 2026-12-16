@@ -213,10 +213,28 @@ TEST(Dispatcher, ErrorResponsesAreCachedToo) {
   EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 1);
 }
 
-TEST(Dispatcher, TooSmallOutputReturnsZero) {
+TEST(Dispatcher, TooSmallOutputChangesNothing) {
   cn::FakeDeviceServices fake;
   cn::Dispatcher d(fake);
-  const Parsed req = makeRequest(1, 0x01, {'x'});
   uint8_t tiny[3];
-  EXPECT_EQ(d.handle(req.frame, req.crc, cn::MutableByteSpan(tiny, 3)), 0u);
+  const cn::MutableByteSpan small(tiny, 3);
+
+  // Miss with a too-small buffer: no service call, nothing cached.
+  const Parsed req = makeRequest(1, 0x02);
+  EXPECT_EQ(d.handle(req.frame, req.crc, small), 0u);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 0);
+  const Reply first = send(d, req);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 1);
+  EXPECT_EQ(d.duplicatesServed(), 0u);
+
+  // Hit with a too-small buffer: refused, counters unchanged.
+  EXPECT_EQ(d.handle(req.frame, req.crc, small), 0u);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 1);
+  EXPECT_EQ(d.duplicatesServed(), 0u);
+
+  // The cache is intact: a correctly sized retry is still served from it.
+  const Reply retry = send(d, req);
+  EXPECT_EQ(retry.wire, first.wire);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 1);
+  EXPECT_EQ(d.duplicatesServed(), 1u);
 }

@@ -20,7 +20,9 @@ class Dispatcher {
   explicit Dispatcher(DeviceServices& services) : services_(services) {}
 
   // `reqCrc` is the received CRC (FrameParser::frameCrc()). Returns the bytes
-  // written to `out`, or 0 if `out` is too small.
+  // written to `out`.
+  // Precondition: out.size >= kMaxEncodedFrame. If not, returns 0 without
+  // executing anything or touching the cache or the duplicate counter.
   size_t handle(const Frame& req, uint16_t reqCrc, MutableByteSpan out);
 
   uint32_t duplicatesServed() const { return duplicates_; }

@@ -95,8 +95,11 @@ void Dispatcher::execute(const Frame& req, Frame& resp) {
 }
 
 size_t Dispatcher::handle(const Frame& req, uint16_t reqCrc, MutableByteSpan out) {
+  // Checked first so a refusal changes no state: no service call, no cache
+  // update, no duplicate count. Otherwise a retry would re-run side effects.
+  if (out.size < kMaxEncodedFrame) return 0;
+
   if (cacheValid_ && req.seq == cacheSeq_ && reqCrc == cacheCrc_) {
-    if (out.size < cacheLen_) return 0;
     std::copy_n(cache_.begin(), cacheLen_, out.data);
     ++duplicates_;
     return cacheLen_;
@@ -108,7 +111,7 @@ size_t Dispatcher::handle(const Frame& req, uint16_t reqCrc, MutableByteSpan out
   execute(req, resp);
 
   const size_t n = encodeFrame(resp, out);
-  if (n == 0) return 0;
+  if (n == 0) return 0;  // unreachable given the precondition; never cache a failure
 
   std::copy_n(out.data, n, cache_.begin());
   cacheLen_ = n;

@@ -195,7 +195,7 @@ The device status in `payload[1]` of a `DeviceError` is the firmware's `Status` 
 | 6 | VerifyFailed |
 | 7 | NotInitialized |
 
-The names are the only definition in the code. For example, the flash driver returns `WrongDevice` when the JEDEC ID is not recognised and `VerifyFailed` when a read-back differs from what was programmed.
+The names are the only definition in the code, with one addition for the I2C driver: an address NACK, a data-byte NACK (a short write) and, in the simulator, an address NACK that surfaces as an SDK timeout all map to `Nack` (`firmware/hal/rp2040/rp2040_i2c.cpp:45-58`; see `docs/simulation.md`). For example, the flash driver returns `WrongDevice` when the JEDEC ID is not recognised and `VerifyFailed` when a read-back differs from what was programmed.
 
 The CLI exits with 0 on success, 1 when the device answered with a non-Ok status, 2 on a timeout, link error or malformed response, and 64 for a usage error.
 
@@ -236,7 +236,7 @@ The cache is a single entry in the device's RAM. If the device resets between at
 ### Consequences
 
 - A replay returns the stored answer, not a fresh one. If a command failed the first time, a request with the same `seq`, the same command and the same payload (the CRC is compared) replays the failure.
-- This concerns separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained command in it takes the next `seq`. If the last request of one invocation (a single command, for example) used `seq` n, and the next invocation starts with `--seq n` and the same command and payload, against a device that has not received anything in between, it gets the replay rather than a fresh execution. With the default random `seq` this is unlikely but not impossible.
+- This concerns separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained request takes the next `seq`. A `listen` command sends no request and consumes none (`Transport.ListenAsync`). If the last request of one invocation used `seq` n, and the next invocation starts with `--seq n` and the same command and payload, against a device that has not received anything in between and has not reset (the cache is in RAM), it gets the replay rather than a fresh execution. With the default random `seq` this is unlikely but not impossible.
 
 ## 7. Parser error handling
 
@@ -268,7 +268,20 @@ The firmware counters are `framesOk`, `cobsErrors`, `crcErrors`, `lengthErrors` 
 
 The text limit is 255 bytes (one level byte plus 255 text bytes makes the 256-byte maximum payload). Longer text is truncated to 255 bytes. The text has no terminator in the frame. A level other than 0 to 2 is printed by the CLI as `levelN`.
 
-**Sequence number.** `encodeLogFrame` takes `seq` from its caller. The repository has no caller yet, so it defines no unsolicited counter, and this document does not specify one. The host does not read the `seq` of a Log frame.
+**Sequence number.** Log frames have their own counter, separate from request and response `seq` values (`firmware/app/main.cpp:49-51`). `logSeq` is a `u8` that starts at 0, increments once per Log frame sent and wraps at 256 (`main.cpp:60`). A response always echoes its request's `seq`, never `logSeq`. The host does not read the `seq` of a Log frame.
+
+**Boot log.** After the I2C bus check and peripheral init, the firmware sends these Log frames before it starts serving requests (`firmware/app/main.cpp:104-117`, texts from `firmware/app/boot_log.cpp:43-80`). `NN` is the sensor chip ID in two upper-case hex digits and `XXXXXX` is the JEDEC ID as six upper-case hex digits. `<Status>` is a status name from section 5.
+
+| When | Level | Text |
+|---|---|---|
+| SDA is low at start-up and recovery succeeded (sent first) | Warn (1) | `i2c recovered pulses=<n>` |
+| SDA is low at start-up and recovery failed | Error (2) | `i2c recover error=<Status>` |
+| Sensor init succeeded | Info (0) | `bme280 id=0xNN ok` |
+| Sensor init failed | Error (2) | `bme280 error=<Status>` |
+| Flash init succeeded | Info (0) | `w25q jedec=XXXXXX ok` |
+| Flash init failed | Error (2) | `w25q error=<Status>` |
+
+The I2C recovery line is sent only when SDA reads low after the pull-up settle (`main.cpp:70-81`). So a normal boot sends two frames, `logSeq` 0 and 1.
 
 **Telling a log frame from a response.** The host checks `cmd == 0x4F`. A response always has bit 7 set and 0x4F does not, so the two cannot collide. The host raises a Log frame as soon as it parses it, even while waiting for a response, and a response is accepted only when both `seq` and `cmd | 0x80` match (section 6). A Log frame with an empty payload is ignored. In the CLI a log line prints as `[log/info] text`, `[log/warn] text` or `[log/error] text`.
 

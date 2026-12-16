@@ -24,7 +24,9 @@ enable_testing()
 include(GoogleTest)
 
 file(GLOB CHAMBERNODE_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp)
-add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES})
+set(CHAMBERNODE_FIRMWARE_SOURCES
+  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/crc16.cpp)
+add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES} ${CHAMBERNODE_FIRMWARE_SOURCES})
 target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
 target_compile_definitions(chambernode_tests PRIVATE
   CHAMBERNODE_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors")

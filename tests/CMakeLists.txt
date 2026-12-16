@@ -31,6 +31,7 @@ set(CHAMBERNODE_FIRMWARE_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/crc16.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/cobs.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drivers/bme280_compensation.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/drivers/bme280.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame_parser.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/dispatcher.cpp

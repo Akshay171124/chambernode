@@ -28,7 +28,7 @@ TEST(Crc16, SharedVectors) {
   for (const auto& c : cases) {
     const std::string name = c.at("name").get<std::string>();
     const std::vector<uint8_t> input = cn::hexToBytes(c.at("input_hex").get<std::string>());
-    const unsigned long expected = std::stoul(c.at("crc16").get<std::string>(), nullptr, 16);
+    const auto expected = static_cast<uint16_t>(std::stoul(c.at("crc16").get<std::string>(), nullptr, 16));
     EXPECT_EQ(cn::crc16CcittFalse(cn::ByteSpan(input.data(), input.size())), expected) << name;
   }
 }

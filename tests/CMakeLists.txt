@@ -28,7 +28,9 @@ set(CHAMBERNODE_FIRMWARE_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/crc16.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/cobs.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame_parser.cpp)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/frame_parser.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/dispatcher.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/protocol/log_frame.cpp)
 add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES} ${CHAMBERNODE_FIRMWARE_SOURCES})
 target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
 target_compile_definitions(chambernode_tests PRIVATE

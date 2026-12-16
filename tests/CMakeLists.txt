@@ -38,6 +38,7 @@ set(CHAMBERNODE_FIRMWARE_SOURCES
 add_executable(chambernode_tests ${CHAMBERNODE_TEST_SOURCES} ${CHAMBERNODE_FIRMWARE_SOURCES})
 target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../firmware)
 target_sources(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips/bme280/bme280_model.c)
+target_sources(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips/w25q/w25q_model.c)
 target_include_directories(chambernode_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../sim/chips)
 target_compile_definitions(chambernode_tests PRIVATE
   CHAMBERNODE_VECTORS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/vectors")

@@ -145,13 +145,26 @@ class SclFreq(Base):
 
     def test_malformed(self):
         for text in ["garbage\n", "$timescale 1ns $end\n$var wire 1 ! SCL $end\n",
-                     make_vcd("#abc\n1!\n"), make_vcd("#10\n1?\n"),
+                     make_vcd("#abc\n1!\n"), make_vcd("#10\n?!\n"),
                      make_vcd("#20\n1!\n#10\n0!\n")]:
             with self.subTest(text=text[-20:]):
                 code, out, err = self.run_cli(text)
                 self.assertEqual((code, out), (1, ""))
                 self.assertNotIn("Traceback", err)
                 self.assertEqual(len(err.strip().splitlines()), 1)
+
+    def test_unknown_identifier_code_ignored(self):
+        # A change for an undeclared code is skipped; the clock still measures.
+        v = make_vcd("#10\n1?\n" + clock(5000, 10000, 4), init_scl="0")
+        self.assertEqual(self.run_cli(v)[:2], (0, "100000\n"))
+
+    def test_duplicate_signal_name_is_error(self):
+        extra = "$scope module u2 $end\n$var wire 1 % SCL $end\n$upscope $end\n"
+        v = make_vcd(clock(5000, 10000, 4), extra_vars=extra, init_scl="0")
+        code, out, err = self.run_cli(v)
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("duplicate", err)
+        self.assertEqual(len(err.strip().splitlines()), 1)
 
     def test_bad_timescale(self):
         code, _, err = self.run_cli(make_vcd("#1\n1!\n", timescale="3 ns"))
@@ -183,22 +196,30 @@ def two_transactions():
 
 
 class LastTransaction(Base):
-    def test_whole_file_vs_last_transaction(self):
+    def test_flag_selects_final_transaction(self):
         v = make_vcd(two_transactions())
-        code, out, _ = self.run_cli(v, "--last-transaction")
-        self.assertEqual((code, out), (0, "400000\n"))
+        self.assertEqual(self.run_cli(v, "--last-transaction")[:2],
+                         (0, "400000\n"))
+        # Whole file mixes both transactions' clocks: not 400 kHz.
+        code, out, _ = self.run_cli(v)
+        self.assertEqual(code, 0)
+        self.assertNotEqual(out, "400000\n")
 
     def test_repeated_start_is_inside_transaction(self):
-        # Rises of the final transaction span both halves around the repeated
-        # START; the large gap between them must not change the median.
-        v = make_vcd(two_transactions())
-        self.assertEqual(self.run_cli(v, "--last-transaction")[1], "400000\n")
-        # Without the flag the 100 kHz clocks mix in; result is no longer 400k.
-        self.assertNotEqual(self.run_cli(v)[1], "400000\n")
+        # One transaction: 5 rises at 100 kHz, repeated START, 3 rises at
+        # 400 kHz.  Treated as one transaction the periods are 4x10000,
+        # the Sr gap, 2x2500 -> median 10000 -> 100 kHz.  If the Sr restarted
+        # (or ended) the window only the 400 kHz half would be measured.
+        b = ("#1000\n0\"\n#1500\n0!\n" + clock(5000, 10000, 5)
+             + "#60000\n1\"\n#61000\n1!\n#62000\n0\"\n#63000\n0!\n"
+             + clock(70000, 2500, 3)
+             + "#80000\n0\"\n#81000\n1!\n#82000\n1\"\n")
+        v = make_vcd(b)
+        self.assertEqual(self.run_cli(v, "--last-transaction")[:2],
+                         (0, "100000\n"))
 
     def test_last_transaction_ignores_earlier_speed(self):
         # Last transaction is the 100 kHz one.
-        b = clock(0, 2500, 0)
         b = ("#1000\n0\"\n#1500\n0!\n" + clock(2000, 2500, 4)
              + "#20000\n0\"\n#21000\n1!\n#22000\n1\"\n"
              + "#50000\n0\"\n#50500\n0!\n" + clock(51000, 10000, 4)
@@ -220,8 +241,9 @@ class LastTransaction(Base):
     def test_sda_fall_with_scl_low_is_not_start(self):
         # SDA falls while SCL low (data change): no START, so error.
         b = "#1000\n0!\n#2000\n0\"\n" + clock(5000, 10000, 3)
-        code, _, err = self.run_cli(make_vcd(b), "--last-transaction")
-        self.assertEqual(code, 1)
+        code, out, err = self.run_cli(make_vcd(b), "--last-transaction")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("no I2C START", err)
 
     def test_same_timestamp_scl_and_sda_order(self):
         # File order within a timestamp decides START: SDA falls first while

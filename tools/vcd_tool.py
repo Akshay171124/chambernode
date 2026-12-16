@@ -78,6 +78,8 @@ def parse(path):
                     raise VcdError("malformed $var")
                 size, code, ref = body[1], body[2], body[3]
                 if ref in SIGNALS and size == "1":
+                    if ref in codes.values():
+                        raise VcdError("duplicate signal name %s" % ref)
                     codes[code] = ref
             i = j + 1
         else:

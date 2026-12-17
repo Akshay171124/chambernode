@@ -150,7 +150,12 @@ def render(doc) -> str:
 
 
 def main(argv):
-    check = "--check" in argv
+    # Only "" (write) and "--check" are valid. Anything else, --help included,
+    # exits 64 (EX_USAGE) before any file is touched.
+    if argv not in ([], ["--check"]):
+        print("usage: gen_vectors.py [--check]", file=sys.stderr)
+        return 64
+    check = bool(argv)
     self_check()
     files = {"crc16.json": render(build_crc_cases()), "cobs.json": render(build_cobs_cases()),
              "frames.json": render(build_frame_cases())}

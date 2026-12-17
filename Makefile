@@ -14,6 +14,7 @@ test-dotnet:
 
 test-tools:
 	PYTHONDONTWRITEBYTECODE=1 python3 -I -m unittest discover -s tools/tests -t tools
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tools/gen_vectors.py --check
 
 WOKWI ?= $(shell command -v wokwi-cli 2>/dev/null || echo $(HOME)/bin/wokwi-cli)
 

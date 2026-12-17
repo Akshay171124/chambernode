@@ -64,6 +64,19 @@ jobs:
         run: |
           make firmware
           ls -l build/firmware/chambernode_fw.uf2 build/firmware/chambernode_fw.elf
+      # No-heap is a project rule: fail if the linked image carries an
+      # allocator, the heap break call or the exception thrower.
+      - name: Check the image has no heap or exceptions
+        env:
+          PICO_TOOLCHAIN_PATH: ${{ runner.temp }}/${{ env.ARM_TOOLCHAIN }}
+        run: |
+          banned='^[0-9a-fA-F ]* [A-Za-z] (malloc|calloc|realloc|free|_sbrk|_malloc_r|_free_r|__cxa_throw)$'
+          "$PICO_TOOLCHAIN_PATH/bin/arm-none-eabi-nm" build/firmware/chambernode_fw.elf > nm.txt
+          if grep -E "$banned" nm.txt; then
+            echo "::error::banned heap or exception symbol linked into the firmware"
+            exit 1
+          fi
+          echo "no banned symbols"
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
@@ -80,14 +93,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y sigrok-cli
       - name: Tool tests and committed captures
         run: make test-tools check-captures
+      # check-captures rewrites docs/captures/*.decoded.txt; they must match
+      # what is committed.
+      - name: Committed decodes are up to date
+        run: git diff --exit-code docs/captures
 
   # Runs the real firmware in the Wokwi simulator. Needs the WOKWI_CLI_TOKEN
   # secret; without it the run steps are skipped with a notice.
   sim:
     runs-on: ubuntu-24.04
     needs: firmware-build
-    # The token is scoped to the two shell steps that need it (the gate and
-    # wokwi-cli); the third-party actions below never see it.
+    # The token is scoped to the two shell steps that need it (the gate and the
+    # smoke test). Everything that downloads or builds code (the install script,
+    # NuGet restore, dotnet build, chip compile) runs in earlier steps without
+    # it, and the third-party actions never see it.
     steps:
       - uses: actions/checkout@v4
       - name: Check for the Wokwi token
@@ -110,17 +129,26 @@ jobs:
         if: steps.token.outputs.present == 'true'
         with:
           dotnet-version: 10.0.x
+      - name: Build the host CLI
+        if: steps.token.outputs.present == 'true'
+        run: make cli
       - name: Install wokwi-cli 0.29.1
         if: steps.token.outputs.present == 'true'
         run: |
           curl -L https://wokwi.com/ci/install.sh | sh -s -- 0.29.1
           echo "$HOME/.wokwi/bin" >> "$GITHUB_PATH"
-          "$HOME/.wokwi/bin/wokwi-cli" --version
+          version=$("$HOME/.wokwi/bin/wokwi-cli" --version)
+          echo "$version"
+          case "$version" in
+            "0.29.1 "*|"0.29.1") ;;
+            *) echo "::error::expected wokwi-cli 0.29.1, got: $version"; exit 1 ;;
+          esac
       - name: Compile chips
         if: steps.token.outputs.present == 'true'
         run: make chips
+      # Calls the script directly: no build or restore happens in this step.
       - name: Simulation smoke test
         if: steps.token.outputs.present == 'true'
         env:
           WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
-        run: make sim-smoke
+        run: tools/sim_smoke.sh

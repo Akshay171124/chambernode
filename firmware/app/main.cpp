@@ -54,12 +54,21 @@ uint8_t logSeq = 0;
 // sampled. An allowance chosen with a wide margin, not a measured value.
 constexpr uint32_t kPullUpSettleUs = 100;
 
-// serial.write() accepts the whole frame (it blocks until every byte is
-// queued; see SerialPort), so neither caller below handles a partial write.
+// serial.write() is non-blocking and may accept only part of a frame (0 when
+// the TX ring is full), so loop until every byte is accepted. The UART
+// interrupt drains the ring meanwhile. Interim only: Task 7 replaces this
+// with a yielding wrapper in CommsTask.
+void writeAll(cn::ByteSpan data) {
+  size_t sent = 0;
+  while (sent < data.size) {
+    sent += serial.write(cn::ByteSpan(data.data + sent, data.size - sent));
+  }
+}
+
 void sendLog(const cn::BootLogLine& line) {
   const size_t n = cn::encodeLogFrame(logSeq++, line.level, line.text.data(),
                                       cn::MutableByteSpan(txFrame));
-  if (n != 0) serial.write(cn::ByteSpan(txFrame.data(), n));
+  if (n != 0) writeAll(cn::ByteSpan(txFrame.data(), n));
 }
 
 // If the controller restarts while a target is sending a 0 bit, the target
@@ -87,12 +96,12 @@ void serveFrames() {
     if (!parser.push(rx[i])) continue;
     const size_t len =
         dispatcher.handle(parser.frame(), parser.frameCrc(), cn::MutableByteSpan(txFrame));
-    if (len != 0) serial.write(cn::ByteSpan(txFrame.data(), len));
+    if (len != 0) writeAll(cn::ByteSpan(txFrame.data(), len));
     // Interim: the services run a job inside handle(), so its result is ready now.
     cn::JobResult done;
     if (services.takeResult(done)) {
       const size_t doneLen = dispatcher.complete(done, cn::MutableByteSpan(txFrame));
-      if (doneLen != 0) serial.write(cn::ByteSpan(txFrame.data(), doneLen));
+      if (doneLen != 0) writeAll(cn::ByteSpan(txFrame.data(), doneLen));
     }
   }
 }

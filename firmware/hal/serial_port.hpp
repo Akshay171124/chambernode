@@ -7,10 +7,9 @@
 namespace cn {
 
 // Byte stream to the host.
-// write() may block until every byte is queued for transmission, and returns
-// the number of bytes accepted. Callers rely on full writes: main.cpp sends a
-// whole frame per call and does not retry a remainder, so implementations
-// must accept all of `data`.
+// write() returns the number of bytes accepted, which may be less than
+// data.size (0 when the transmit buffer is full). It must not be assumed to
+// take a whole frame: callers loop until every byte is accepted.
 // read() never blocks; it returns the number of bytes copied (0 if none).
 class SerialPort {
  public:

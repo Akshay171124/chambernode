@@ -17,3 +17,22 @@ class FakeSink : public cn::Sink<T> {
     return true;
   }
 };
+
+// Single-slot mailbox the test fills directly. Empty until set().
+template <class T>
+class FakeMailbox : public cn::MailboxReader<T> {
+ public:
+  void set(const T& v) {
+    value_ = v;
+    has_ = true;
+  }
+  bool peek(T& out) const override {
+    if (!has_) return false;
+    out = value_;
+    return true;
+  }
+
+ private:
+  T value_{};
+  bool has_ = false;
+};

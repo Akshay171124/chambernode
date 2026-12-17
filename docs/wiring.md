@@ -1,6 +1,6 @@
 # Wiring
 
-This is the wiring of the ChamberNode Phase 1 simulation. It is defined by `sim/diagram.json` and mirrored in the firmware by `firmware/app/pins.hpp` ("change both together"). Everything here describes the Wokwi simulation. Nothing was built or measured on physical hardware.
+This is the wiring of the ChamberNode Phase 1 simulation. It is defined by `sim/diagram.json` and mirrored in the firmware by `firmware/app/pins.hpp` ("change both together"). Everything here describes the Wokwi simulation, simulated (Wokwi, wokwi-cli 0.29.1). Nothing was built or measured on physical hardware.
 
 Verify against the official Pico pinout before building physically.
 

@@ -15,6 +15,14 @@ The last four are the Phase 2 trace-pin measurements.  They print key=value
 lines with times in microseconds rounded to 3 decimals, computed from integer
 picosecond times (so any declared $timescale works).
 
+max_grid_dev_us (period-stats) is the distance from each counted edge to the
+nearest point of a grid of period --nominal-us anchored at the first counted
+edge, maximised over the edges.  It is therefore capped at nominal/2, and an
+off-grid first edge shifts the whole grid.
+
+latency and high-durations print a warning on stderr (stdout is unchanged)
+when a rising edge cannot be measured because the capture ends first.
+
 Parsing follows IEEE 1364 section 18 (VCD): header keyword sections, scalar
 value changes (`1!`), `#<time>` lines, vector/real changes (ignored).
 
@@ -255,7 +263,7 @@ def period_stats(events, name, nominal_us, min_gap_us):
             + ["max_grid_dev_us=%s" % _us(dev)])
 
 
-def latency(events, src, dst):
+def latency(events, src, dst, warnings):
     state, pending, lat, excluded = {}, [], [], 0
     clean = {idx: (t, n, new) for idx, t, n, _, new in edges(events)}
     for idx, (_, n, v) in enumerate(events):
@@ -273,10 +281,13 @@ def latency(events, src, dst):
     if not lat:
         raise VcdError("no %s rising edge followed by a %s rising edge"
                        % (src, dst))
+    if pending:
+        warnings.append("%d rising edge(s) of %s had no later %s rise"
+                        % (len(pending), src, dst))
     return ["n=%d" % len(lat), "excluded=%d" % excluded] + _stats("", lat)
 
 
-def high_durations(events, name):
+def high_durations(events, name, warnings):
     rise, durs = None, []
     for _, t, n, _, new in edges(events):
         if n != name:
@@ -288,6 +299,9 @@ def high_durations(events, name):
             rise = None
     if not durs:
         raise VcdError("no complete high pulse on %s" % name)
+    if rise is not None:
+        warnings.append("%s was still high at the end of the capture; "
+                        "that pulse is not counted" % name)
     return ["n=%d" % len(durs)] + _stats("", durs)
 
 
@@ -301,16 +315,16 @@ def find_preemption(events, high, low, within_ns):
     return None
 
 
-def _trace_command(args):
+def _trace_command(args, warnings):
     if args.cmd == "period-stats":
         ev = _trace_events(args.vcd, (args.channel,))
         return period_stats(ev, args.channel, args.nominal_us, args.min_gap_us)
     if args.cmd == "latency":
         ev = _trace_events(args.vcd, (args.src, args.dst))
-        return latency(ev, args.src, args.dst)
+        return latency(ev, args.src, args.dst, warnings)
     if args.cmd == "high-durations":
         ev = _trace_events(args.vcd, (args.channel,))
-        return high_durations(ev, args.channel)
+        return high_durations(ev, args.channel, warnings)
     ev = _trace_events(args.vcd, (args.high, args.low))
     return find_preemption(ev, args.high, args.low, args.within_ns)
 
@@ -326,7 +340,9 @@ def main(argv=None):
                        help="count SCL rising edges before the first SDA rise")
     p.add_argument("vcd")
     p = sub.add_parser("period-stats",
-                       help="period and grid deviation of a trace channel")
+                       help="period statistics of a trace channel; max_grid_dev_us is the "
+                            "distance to the nearest point of a grid anchored at the "
+                            "first counted edge (at most nominal/2)")
     p.add_argument("vcd")
     p.add_argument("--channel", required=True)
     p.add_argument("--nominal-us", type=float, required=True)
@@ -351,7 +367,10 @@ def main(argv=None):
     try:
         if args.cmd in ("period-stats", "latency", "high-durations",
                         "find-preemption"):
-            lines = _trace_command(args)
+            warnings = []
+            lines = _trace_command(args, warnings)
+            for w in warnings:
+                print("vcd_tool: warning: %s" % w, file=sys.stderr)
             if lines is None:
                 print("vcd_tool: no preemption found", file=sys.stderr)
                 return 1

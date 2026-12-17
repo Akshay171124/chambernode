@@ -53,15 +53,16 @@ These weak pulls are a simulation convenience. I2C practice is to use external p
 
 ## Diagram variants
 
-Three diagrams exist in `sim/`. They differ from `diagram.json` only as shown.
+Four diagrams exist in `sim/`. They differ from `diagram.json` only as shown.
 
 | File | Difference from `diagram.json` | Purpose |
 |---|---|---|
 | `diagram.json` | Baseline. | Pico, BME280, W25Q flash and the logic analyzer, all working. |
 | `diagram-sensor-absent.json` | The `bme` part has `"present": "0"`. | The BME280 chip does not acknowledge its address. Models an unplugged sensor. |
 | `diagram-bus-jammed.json` | Adds a `chip-bus-jammer` (id `jam`, `"jam": "1"`) wired to GP4 (SDA) and GP5 (SCL). | The jammer holds SDA low from the start and releases it after a number of SCL rising edges (`release_after`, default 5, `bus_jammer.chip.c:40`). Exercises I2C bus recovery. |
+| `diagram-trace.json` | The logic analyzer's `channelNames` and D0-D7 wires (see Phase 2 trace pins below). | Captures the Phase 2 task trace pins. |
 
-The chip binaries for all three are declared in `sim/wokwi.toml`.
+The chip binaries for all four are declared in `sim/wokwi.toml`.
 
 ## Phase 2 trace pins
 

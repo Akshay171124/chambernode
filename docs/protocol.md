@@ -179,6 +179,7 @@ On failure the response is the 2-byte `DeviceError` form (section 5), without th
 | 0x02 | BadLength | The request payload length is not valid for this command. |
 | 0x03 | InvalidArgument | The payload was well-formed but a value is not allowed (SetI2cSpeed, frequency not 100000 or 400000). |
 | 0x04 | DeviceError | The command reached the device layer and failed. The response is exactly 2 bytes: `[0x04, device status]`. |
+| 0x05 | Busy | A deferred command was refused because another deferred job is still running, or the job queue was full. The command was not started. The response is a single byte. Busy replies are not cached (section 6, "Deferred commands"). |
 
 Every non-Ok response other than `DeviceError` is a single byte.
 
@@ -197,7 +198,7 @@ The device status in `payload[1]` of a `DeviceError` is the firmware's `Status` 
 
 The names are the only definition in the code, with one addition for the I2C driver: an address NACK, a data-byte NACK (a short write) and, in the simulator, an address NACK that surfaces as an SDK timeout all map to `Nack` (`firmware/hal/rp2040/rp2040_i2c.cpp:45-58`; see `docs/simulation.md`). For example, the flash driver returns `WrongDevice` when the JEDEC ID is not recognised and `VerifyFailed` when a read-back differs from what was programmed.
 
-The CLI exits with 0 on success, 1 when the device answered with a non-Ok status, 2 on a timeout, link error or malformed response, and 64 for a usage error.
+The CLI exits with 0 on success, 1 when the device answered with a non-Ok status (including `Busy`, which prints `error: device busy (another command is still running); retry`), 2 on a timeout, link error or malformed response, and 64 for a usage error.
 
 ## 6. Retries and dedup
 
@@ -239,6 +240,16 @@ The cache is a single entry in the device's RAM. If the device resets between at
 - A replay is bounded in time. The device replays a cached response only if the duplicate (same `seq`, same request CRC) arrives less than `kDedupWindowMs` = 2000 ms after the response was cached; at exactly 2000 ms or later the request executes again. The window is a margin choice over the host's retry span (3 attempts x 500 ms by default = 1500 ms), not a datasheet value. The elapsed time uses unsigned arithmetic, so it stays correct across a wrap of the clock.
 - Separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained request takes the next `seq`. A `listen` command sends no request and consumes none (`Transport.ListenAsync`). Each invocation starts at a random `seq` (1 in 256 values). The window removes the stale replay for any invocation that starts 2 s or more after the previous one's response.
 - Residual case. Two back-to-back invocations with an identical command and payload, the second starting less than 2 s after the first one's response was cached, pick the same random first `seq` with probability 1/256. The device then replays the first answer to the second invocation without executing the command. The host cannot tell, because the replay is byte-identical to a fresh answer. `--seq n` makes the same thing happen deterministically.
+
+### Deferred commands
+
+Four commands are slow because they touch the flash or the I2C bus, so the dispatcher hands them to a job instead of running them inline: `ReadFlashId` (0x03), `FlashSelfTest` (0x10), `SetI2cSpeed` (0x11) and `I2cRecover` (0x12). `Ping` and `ReadSensor` stay immediate and are still answered while a job is running. A malformed deferred request (`BadLength`, `InvalidArgument`) is still answered at once and starts no job.
+
+- **One job at a time.** `handle` returns no reply when it starts a job. The reply is sent when the job completes, with the request's `seq` and `cmd | 0x80`.
+- **A retry is dropped while the job runs.** If the host's timeout fires and it resends the same request (same `seq`, same CRC) while the job is still pending, the dispatcher ignores it. It does not start a second job, so a `FlashSelfTest` erases once. The single reply goes out when the job finishes.
+- **`Busy`.** A different deferred request that arrives while a job is pending, or a job queue that refuses the submit, gets `Busy` (`[0x05]`) and nothing starts. `Busy` is not stored in the dedup cache, so the same request can be sent again once the device is free. A deferred reply is cached when the job completes, so a later duplicate of the completed request replays it like any other (section 6, Device behaviour).
+- **Timeout.** A job that has not completed after `kDeferredTimeoutMs` = 1000 ms is answered with `DeviceError` and device status `Timeout`, and the job's late result is discarded: it is never sent as the answer to a newer request. The Timeout reply goes through the same path as any other reply (`poll()` encodes it with the common `finish`), so it is cached when it is sent: a duplicate of the timed-out request within 2000 ms replays the Timeout instead of starting a new job. The datasheet worst case for the self-test is 1 sector erase (400 ms) plus 2 page programs (2 x 3 ms) = 406 ms (*computed*, from W25Q32JV AC 9.6 p.64-65, the same source as `sim/chips/w25q/w25q_model.h`). 1000 ms leaves margin for a queued periodic sensor read and scheduling, and stays under the host's retry span of 3 x 500 ms = 1500 ms, so the host gets an answer before it gives up.
+- **Margin on real silicon.** The self-test's datasheet worst case, the 400 ms erase maximum plus 2 x 3 ms of page-program maximum, leaves about 94 ms (500 - 406, *computed*) under the host's 500 ms attempt timeout, so on a real W25Q32JV the first attempt can time out and the host's retry is then dropped as above. The simulator's modelled erase is 45 ms (`W25Q_TSE_TYP_US`), so a simulated run does not exercise that case.
 
 ## 7. Parser error handling
 

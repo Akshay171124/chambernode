@@ -124,6 +124,8 @@ FRAME_CASES = [
     ("max_payload_ramp", 0x02, 0x01, bytes(i & 0xFF for i in range(256))),
     ("nonzero_254", 0x03, 0x01, _run(1, 254)),
     ("read_sensor_response", 0x07, 0x82, bytes.fromhex("00CC09000041" "2D890160")),
+    # Response to a read-flash-id (cmd 0x03) with seq 8 while another job runs: ErrorCode::Busy.
+    ("busy_response", 0x08, 0x83, bytes([0x05])),
 ]
 
 

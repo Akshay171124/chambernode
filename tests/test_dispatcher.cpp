@@ -243,6 +243,18 @@ TEST_F(Deferred, OtherDeferredWhilePendingIsBusy) {
   EXPECT_TRUE(d.pending());
 }
 
+TEST_F(Deferred, BusyMatchesSharedVector) {
+  const auto doc = cn::loadVectors("frames.json");
+  for (const auto& c : doc.at("cases")) {
+    if (c.at("name") != "busy_response") continue;
+    (void)submitSelfTest();
+    const Reply r = call(d, static_cast<uint8_t>(c.at("seq").get<int>()), cn::Cmd::ReadFlashId);
+    EXPECT_EQ(r.wire, cn::hexToBytes(c.at("wire_hex").get<std::string>()));
+    return;
+  }
+  FAIL() << "busy_response vector missing";
+}
+
 TEST_F(Deferred, SubmitFailureIsBusy) {
   fake.submitResult = false;
   const Reply r = call(d, 7, cn::Cmd::FlashSelfTest);

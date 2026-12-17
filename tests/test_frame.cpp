@@ -48,7 +48,7 @@ TEST(Frame, ConstantsMatchSpec) {
 TEST(Frame, EncodeMatchesSharedVectors) {
   const auto doc = cn::loadVectors("frames.json");
   const auto& cases = doc.at("cases");
-  ASSERT_EQ(cases.size(), 6u);
+  ASSERT_EQ(cases.size(), 7u);
   for (const auto& c : cases) {
     const std::string name = c.at("name").get<std::string>();
     const auto payload = cn::hexToBytes(c.at("payload_hex").get<std::string>());

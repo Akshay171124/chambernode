@@ -19,4 +19,6 @@ set(CHAMBERNODE_FIRMWARE_SOURCES
 # Portable application code: device services and boot log texts.
 set(CHAMBERNODE_APP_SOURCES
   ${CHAMBERNODE_FIRMWARE_DIR}/app/phase1_services.cpp
-  ${CHAMBERNODE_FIRMWARE_DIR}/app/boot_log.cpp)
+  ${CHAMBERNODE_FIRMWARE_DIR}/app/boot_log.cpp
+  ${CHAMBERNODE_FIRMWARE_DIR}/app/sensor_core.cpp
+  ${CHAMBERNODE_FIRMWARE_DIR}/app/storage_core.cpp)

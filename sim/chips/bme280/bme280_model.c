@@ -222,8 +222,8 @@ static void store_adc(bme280_model_t *m, uint8_t reg, int32_t adc) {
 
 /* With osrs_t == 0 the temperature registers read 0x80000, but pressure is
  * still searched using the true temperature's t_fine. A driver deriving t_fine
- * from 0x80000 gets a different pressure; on real silicon P is not meaningful
- * in that configuration. */
+ * from 0x80000 gets a different pressure. This configuration is not modelled
+ * further, and no claim is made about silicon behaviour. */
 static void complete_measurement(bme280_model_t *m) {
   const unsigned osrs_t = (m->regs[REG_CTRL_MEAS] >> 5) & 7u;
   const unsigned osrs_p = (m->regs[REG_CTRL_MEAS] >> 2) & 7u;

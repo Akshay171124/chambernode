@@ -53,6 +53,15 @@ def parse(path):
     value is '0', '1' or 'u' (unknown).  Changes at t = 0 are included; callers
     treat them as initial state.
     """
+    return parse_signals(path, SIGNALS)[1]
+
+
+def parse_signals(path, signals):
+    """Return (timescale_s, events) for the named scalar signals.
+
+    Same event format as parse(); every name in `signals` must be present.
+    tools/render_capture.py uses this to read all eight analyzer channels.
+    """
     try:
         with open(path, encoding="ascii", errors="replace") as f:
             tokens = f.read().split()
@@ -77,7 +86,7 @@ def parse(path):
                 if len(body) < 4:
                     raise VcdError("malformed $var")
                 size, code, ref = body[1], body[2], body[3]
-                if ref in SIGNALS and size == "1":
+                if ref in signals and size == "1":
                     if ref in codes.values():
                         raise VcdError("duplicate signal name %s" % ref)
                     codes[code] = ref
@@ -92,7 +101,7 @@ def parse(path):
     if i < n and tokens[i] == "$end":
         i += 1
     names = set(codes.values())
-    for s in SIGNALS:
+    for s in signals:
         if s not in names:
             raise VcdError("signal %s not found" % s)
 
@@ -127,7 +136,7 @@ def parse(path):
                 events.append((t, codes[code], c if c in "01" else "u"))
         else:
             raise VcdError("unrecognised token %r" % tok)
-    return events
+    return scale, events
 
 
 def edges(events):

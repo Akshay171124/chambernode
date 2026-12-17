@@ -70,6 +70,10 @@ From `sim/diagram.json` (GPIO numbers match `firmware/app/pins.hpp`). Full detai
 | GP18 | SPI0 SCK | W25Q SCK |
 | GP19 | SPI0 MOSI | W25Q MOSI |
 
+## Diagram
+
+Wokwi diagram screenshot: added by Akshay
+
 ## Captures
 
 All captures are simulated (Wokwi, wokwi-cli 0.29.1): the real firmware ELF and the host CLI, with Wokwi's logic analyzer writing the VCD. Each decode below comes from the committed `.decoded.txt` (sigrok-cli 0.7.2 output). The `.vcd` is the raw capture and the `.sr` opens in PulseView. `make captures` regenerates them and `make check-captures` re-checks them.

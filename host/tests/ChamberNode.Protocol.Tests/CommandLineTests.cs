@@ -38,6 +38,18 @@ public class CommandLineTests
         Assert.Contains("frobnicate", e.Message);
     }
 
+    [Fact]
+    public void Ping_TextUpTo255BytesIsAcceptedAndMoreIsAUsageError()
+    {
+        // The device echoes status + text in one 256-byte payload, so the text
+        // limit is 255 UTF-8 bytes (Dispatcher: req.len > kMaxPayload - 1).
+        Assert.IsType<PingCommand>(CommandLine.Parse(["ping", new string('a', 255)]).Commands[0]);
+        Assert.Throws<UsageException>(() => CommandLine.Parse(["ping", new string('a', 256)]));
+        // Length is in UTF-8 bytes, not chars: 128 two-byte characters = 256 bytes.
+        Assert.Throws<UsageException>(() => CommandLine.Parse(["ping", new string('\u00e9', 128)]));
+        Assert.IsType<PingCommand>(CommandLine.Parse(["ping", new string('\u00e9', 127)]).Commands[0]);
+    }
+
     [Theory]
     [InlineData("--seq", "256", "ping")]
     [InlineData("--timeout", "0", "ping")]
@@ -57,8 +69,14 @@ public class CommandLineTests
     [Fact]
     public void FormatSensor_UsesCentiDegreesAndQ24_8()
     {
-        // {2508, 25767233, 0x60} little-endian, the dispatcher's documented layout
-        byte[] data = [0xCC, 0x09, 0x00, 0x00, 0x41, 0x2D, 0x89, 0x01, 0x60];
+        // The firmware's read_sensor_response vector: decode the wire frame and
+        // drop the leading status byte, as the CLI does.
+        object[] row = VectorFiles.Frames().Single(r => (string)r[0] == "read_sensor_response");
+        byte[] wire = VectorFiles.Hex((string)row[4]);
+        Assert.True(Cobs.TryDecode(wire.AsSpan(0, wire.Length - 1), out byte[] decoded));
+        Assert.Equal(FrameError.Ok, FrameCodec.TryDecode(decoded, out Frame? frame));
+        Assert.Equal(0x00, frame!.Payload[0]);
+        byte[] data = frame.Payload[1..];
         Assert.Equal("T=25.08 C P=100653.25 Pa variant=BME280", CommandRunner.FormatSensor(data));
         Assert.Equal("T=25.08 C P=100653.25 Pa variant=BMP280", CommandRunner.FormatSensor([.. data[..8], 0x58]));
         Assert.Equal("T=25.08 C P=100653.25 Pa variant=unknown(0x12)", CommandRunner.FormatSensor([.. data[..8], 0x12]));

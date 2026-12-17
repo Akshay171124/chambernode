@@ -53,7 +53,7 @@ make check-captures # decode the committed captures and check them (needs sigrok
 - `make chips` only runs `wokwi-cli chip compile`: it needs `wokwi-cli` but no token and uses no Wokwi minutes.
 - `make sim-smoke` and `make captures` run `wokwi-cli` (simulated (Wokwi, wokwi-cli 0.29.1)) and need `WOKWI_CLI_TOKEN` in the environment (or in `~/.config/wokwi/env`, which `tools/sim_run.sh` reads). They use Wokwi simulation minutes; see [docs/simulation.md](docs/simulation.md#free-plan-limits).
 - `make check-captures` needs `sigrok-cli` and uses no Wokwi minutes.
-- Interactive use: `make sim ARGS="ping hello"`.
+- Interactive use: `make sim ARGS="ping hello"` runs those CLI arguments in the simulator and exits. `make sim` with no `ARGS` keeps the simulator running, with the serial port on `localhost:4000`, until Ctrl-C; from another terminal run `chambernode --tcp localhost:4000 ping hello` (or `dotnet host/src/ChamberNode.Cli/bin/Release/net10.0/chambernode.dll --tcp localhost:4000 ping hello`). It runs `wokwi-cli` too, so it needs the token and uses Wokwi minutes (capped at 10 minutes of simulated time unless `tools/sim_run.sh --sim-ms N` is used directly).
 
 ## Wiring
 

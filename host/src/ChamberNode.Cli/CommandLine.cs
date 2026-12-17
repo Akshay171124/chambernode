@@ -103,6 +103,10 @@ public static class CommandLine
         return new ParsedCommandLine(link, TimeSpan.FromMilliseconds(timeoutMs), seq, commands);
     }
 
+    // The device replies with status + echo in one payload of at most 256
+    // bytes (kMaxPayload), so it echoes at most 255 bytes of text.
+    private const int MaxPingBytes = 255;
+
     private static CliCommand ParseCommand(string[] words)
     {
         if (words.Length == 0)
@@ -116,6 +120,10 @@ public static class CommandLine
         {
             case "ping":
                 ExpectArgs(name, rest, 0, 1);
+                if (rest.Length == 1 && System.Text.Encoding.UTF8.GetByteCount(rest[0]) > MaxPingBytes)
+                {
+                    throw new UsageException($"ping text is over {MaxPingBytes} UTF-8 bytes, the most the device echoes");
+                }
                 return new PingCommand(rest.Length == 1 ? rest[0] : "");
             case "read-sensor":
                 ExpectArgs(name, rest, 0, 0);

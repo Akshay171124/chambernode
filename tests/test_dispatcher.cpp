@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "fakes/fake_clock.hpp"
 #include "fakes/fake_device_services.hpp"
 #include "protocol/commands.hpp"
 #include "protocol/dispatcher.hpp"
@@ -60,7 +61,8 @@ Reply call(cn::Dispatcher& d, uint8_t seq, cn::Cmd cmd, const Bytes& payload = {
 
 TEST(Dispatcher, PingEchoes) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Reply r = call(d, 5, cn::Cmd::Ping, {'h', 'i'});
   EXPECT_EQ(r.frame.seq, 5);
   EXPECT_EQ(r.frame.cmd, 0x81);
@@ -69,7 +71,8 @@ TEST(Dispatcher, PingEchoes) {
 
 TEST(Dispatcher, Ping255EchoesAnd256IsBadLength) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   Bytes p255(255, 0xA5);
   const Reply ok = call(d, 1, cn::Cmd::Ping, p255);
   ASSERT_EQ(ok.frame.len, 256u);
@@ -83,7 +86,8 @@ TEST(Dispatcher, Ping255EchoesAnd256IsBadLength) {
 TEST(Dispatcher, ReadSensorLayout) {
   cn::FakeDeviceServices fake;
   fake.sample = {2508, 25767233, 0x60};
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Reply r = call(d, 7, cn::Cmd::ReadSensor);
   EXPECT_EQ(r.frame.cmd, 0x82);
   EXPECT_EQ(r.payload(), (Bytes{0x00, 0xCC, 0x09, 0x00, 0x00, 0x41, 0x2D, 0x89, 0x01, 0x60}));
@@ -95,7 +99,8 @@ TEST(Dispatcher, ReadSensorMatchesSharedVector) {
     if (c.at("name") != "read_sensor_response") continue;
     cn::FakeDeviceServices fake;
     fake.sample = {2508, 25767233, 0x60};
-    cn::Dispatcher d(fake);
+    FakeClock clock;
+    cn::Dispatcher d(fake, clock);
     const Reply r = call(d, static_cast<uint8_t>(c.at("seq").get<int>()), cn::Cmd::ReadSensor);
     EXPECT_EQ(r.wire, cn::hexToBytes(c.at("wire_hex").get<std::string>()));
     return;
@@ -105,7 +110,8 @@ TEST(Dispatcher, ReadSensorMatchesSharedVector) {
 
 TEST(Dispatcher, ReadSensorWithPayloadIsBadLength) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Reply r = call(d, 1, cn::Cmd::ReadSensor, {0x00});
   EXPECT_EQ(r.payload(), (Bytes{0x02}));
   EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 0);
@@ -114,7 +120,8 @@ TEST(Dispatcher, ReadSensorWithPayloadIsBadLength) {
 TEST(Dispatcher, ServiceFailureIsDeviceError) {
   cn::FakeDeviceServices fake;
   fake.sensorStatus = cn::Status::Nack;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   EXPECT_EQ(call(d, 1, cn::Cmd::ReadSensor).payload(), (Bytes{0x04, 0x01}));
 }
 
@@ -122,7 +129,8 @@ TEST(Dispatcher, FlashAndRecoverCommands) {
   cn::FakeDeviceServices fake;
   fake.flashId = {0xEF, 0x40, 0x16};
   fake.pulses = 9;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   EXPECT_EQ(call(d, 1, cn::Cmd::ReadFlashId).payload(), (Bytes{0x00, 0xEF, 0x40, 0x16}));
   EXPECT_EQ(call(d, 2, cn::Cmd::FlashSelfTest).payload(), (Bytes{0x00}));
   EXPECT_EQ(call(d, 3, cn::Cmd::I2cRecover).payload(), (Bytes{0x00, 9}));
@@ -139,7 +147,8 @@ TEST(Dispatcher, FlashAndRecoverCommands) {
 
 TEST(Dispatcher, SetI2cSpeedValidates) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   EXPECT_EQ(call(d, 1, cn::Cmd::SetI2cSpeed, {0x80, 0x1A, 0x06, 0x00}).payload(), (Bytes{0x00}));
   EXPECT_EQ(fake.lastSpeedHz, 400000u);
   EXPECT_EQ(call(d, 2, cn::Cmd::SetI2cSpeed, {0x10, 0x7A, 0x03, 0x00}).payload(), (Bytes{0x03}));
@@ -152,7 +161,8 @@ TEST(Dispatcher, SetI2cSpeedValidates) {
 
 TEST(Dispatcher, UnknownAndResponseFlaggedCommands) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   EXPECT_EQ(send(d, makeRequest(1, 0x7E)).payload(), (Bytes{0x01}));
   const Reply r = send(d, makeRequest(2, 0x81));
   EXPECT_EQ(r.payload(), (Bytes{0x01}));
@@ -161,7 +171,8 @@ TEST(Dispatcher, UnknownAndResponseFlaggedCommands) {
 
 TEST(Dispatcher, LogFrameAsRequestIsUnknown) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Reply r = send(d, makeRequest(1, 0x4F, {0, 'x'}));
   EXPECT_EQ(r.frame.cmd, 0xCF);
   EXPECT_EQ(r.payload(), (Bytes{0x01}));
@@ -170,7 +181,8 @@ TEST(Dispatcher, LogFrameAsRequestIsUnknown) {
 TEST(Dispatcher, DuplicateServedFromCacheWithoutReexecuting) {
   cn::FakeDeviceServices fake;
   fake.sample = {2508, 25767233, 0x60};
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Parsed req = makeRequest(7, 0x02);
   const Reply first = send(d, req);
   fake.sample = {1, 2, 3};  // would show if the retry re-executed
@@ -180,9 +192,60 @@ TEST(Dispatcher, DuplicateServedFromCacheWithoutReexecuting) {
   EXPECT_EQ(d.duplicatesServed(), 1u);
 }
 
+constexpr uint64_t kWindowUs = uint64_t{cn::Dispatcher::kDedupWindowMs} * 1000;
+
+// Advances the clock to `us` after the response was cached.
+void advanceTo(FakeClock& clock, uint64_t sinceUs) {
+  clock.advanceUs(static_cast<uint32_t>(sinceUs));
+}
+
+TEST(Dispatcher, DuplicateJustInsideWindowReplays) {
+  cn::FakeDeviceServices fake;
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
+  const Parsed req = makeRequest(7, 0x02);
+  (void)send(d, req);
+  advanceTo(clock, kWindowUs - 1000);  // window - 1 ms
+  (void)send(d, req);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 1);
+  EXPECT_EQ(d.duplicatesServed(), 1u);
+}
+
+// Boundary: a replay needs elapsed < window; exactly the window executes.
+TEST(Dispatcher, DuplicateExactlyAtWindowExecutes) {
+  cn::FakeDeviceServices fake;
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
+  const Parsed req = makeRequest(7, 0x02);
+  (void)send(d, req);
+  advanceTo(clock, kWindowUs);
+  (void)send(d, req);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 2);
+  EXPECT_EQ(d.duplicatesServed(), 0u);
+}
+
+TEST(Dispatcher, DuplicateAfterWindowExecutesAndRestartsTheWindow) {
+  cn::FakeDeviceServices fake;
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
+  const Parsed req = makeRequest(7, 0x02);
+  (void)send(d, req);
+  advanceTo(clock, kWindowUs + 1000);  // window + 1 ms
+  fake.sample = {1, 2, 3};
+  (void)send(d, req);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 2);
+  EXPECT_EQ(d.duplicatesServed(), 0u);
+  // The fresh response is cached at the new time, so a retry of it replays.
+  advanceTo(clock, 500000);
+  (void)send(d, req);
+  EXPECT_EQ(fake.calls(cn::Cmd::ReadSensor), 2);
+  EXPECT_EQ(d.duplicatesServed(), 1u);
+}
+
 TEST(Dispatcher, SameSeqDifferentPayloadExecutes) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Reply a = call(d, 3, cn::Cmd::Ping, {'a'});
   const Reply b = call(d, 3, cn::Cmd::Ping, {'b'});
   EXPECT_EQ(a.payload(), (Bytes{0x00, 'a'}));
@@ -192,7 +255,8 @@ TEST(Dispatcher, SameSeqDifferentPayloadExecutes) {
 
 TEST(Dispatcher, OnlyMostRecentRequestIsCached) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Parsed a = makeRequest(1, 0x02);
   const Parsed b = makeRequest(2, 0x02);
   (void)send(d, a);
@@ -205,7 +269,8 @@ TEST(Dispatcher, OnlyMostRecentRequestIsCached) {
 TEST(Dispatcher, ErrorResponsesAreCachedToo) {
   cn::FakeDeviceServices fake;
   fake.sensorStatus = cn::Status::Nack;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   const Parsed req = makeRequest(4, 0x02);
   (void)send(d, req);
   fake.sensorStatus = cn::Status::Ok;
@@ -215,7 +280,8 @@ TEST(Dispatcher, ErrorResponsesAreCachedToo) {
 
 TEST(Dispatcher, TooSmallOutputChangesNothing) {
   cn::FakeDeviceServices fake;
-  cn::Dispatcher d(fake);
+  FakeClock clock;
+  cn::Dispatcher d(fake, clock);
   uint8_t tiny[3];
   const cn::MutableByteSpan small(tiny, 3);
 

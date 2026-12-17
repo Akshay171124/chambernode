@@ -14,6 +14,7 @@ test-dotnet:
 
 test-tools:
 	PYTHONDONTWRITEBYTECODE=1 python3 -I -m unittest discover -s tools/tests -t tools
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tools/gen_vectors.py --check
 
 WOKWI ?= $(shell command -v wokwi-cli 2>/dev/null || echo $(HOME)/bin/wokwi-cli)
 
@@ -42,7 +43,9 @@ firmware:
 cli:
 	$(DOTNET) build host/src/ChamberNode.Cli -c Release --nologo -v quiet
 
-# Interactive example: make sim ARGS="ping hello"
+# make sim ARGS="ping hello" runs those CLI arguments and exits.
+# make sim with no ARGS leaves the simulator up (serial on localhost:4000)
+# until Ctrl-C, for use from another terminal.
 sim: cli
 	tools/sim_run.sh -- $(ARGS)
 

@@ -53,7 +53,7 @@ make check-captures # decode the committed captures and check them (needs sigrok
 - `make chips` only runs `wokwi-cli chip compile`: it needs `wokwi-cli` but no token and uses no Wokwi minutes.
 - `make sim-smoke` and `make captures` run `wokwi-cli` (simulated (Wokwi, wokwi-cli 0.29.1)) and need `WOKWI_CLI_TOKEN` in the environment (or in `~/.config/wokwi/env`, which `tools/sim_run.sh` reads). They use Wokwi simulation minutes; see [docs/simulation.md](docs/simulation.md#free-plan-limits).
 - `make check-captures` needs `sigrok-cli` and uses no Wokwi minutes.
-- Interactive use: `make sim ARGS="ping hello"`.
+- Interactive use: `make sim ARGS="ping hello"` runs those CLI arguments in the simulator and exits. `make sim` with no `ARGS` keeps the simulator running, with the serial port on `localhost:4000`, until Ctrl-C; from another terminal run `chambernode --tcp localhost:4000 ping hello` (or `dotnet host/src/ChamberNode.Cli/bin/Release/net10.0/chambernode.dll --tcp localhost:4000 ping hello`). It runs `wokwi-cli` too, so it needs the token and uses Wokwi minutes (capped at 10 minutes of simulated time unless `tools/sim_run.sh --sim-ms N` is used directly).
 
 ## Wiring
 
@@ -69,6 +69,10 @@ From `sim/diagram.json` (GPIO numbers match `firmware/app/pins.hpp`). Full detai
 | GP17 | flash CS (GPIO) | W25Q CS |
 | GP18 | SPI0 SCK | W25Q SCK |
 | GP19 | SPI0 MOSI | W25Q MOSI |
+
+## Diagram
+
+Wokwi diagram screenshot: added by Akshay
 
 ## Captures
 
@@ -104,7 +108,7 @@ Parts list, from the original project brief:
 |---|---|
 | Raspberry Pi Pico (RP2040), with headers | MCU |
 | BME280 breakout (BMP280 also fine) | I2C sensor: temperature, pressure. The chip ID tells them apart: 0x60 is a BME280, 0x58 a BMP280. |
-| W25Q32 or W25Q64 SPI NOR flash module | Recipe and fault-log storage |
+| W25Q32 or W25Q64 SPI NOR flash module | Recipe and fault-log storage. The firmware accepts both and uses 4 MiB of either (a W25Q64's upper half stays unused). |
 | USB-to-UART adapter (CP2102 or FT232) set to 3.3 V logic | Host link |
 | 8-channel 24 MHz logic analyzer (fx2lafw-compatible) + PulseView (sigrok) | Decode and capture every bus |
 | Breadboard, jumpers, LEDs, resistors; optional small 5 V fan with a logic-level MOSFET | Actuators standing in for heater and pump |

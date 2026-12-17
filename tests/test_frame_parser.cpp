@@ -3,7 +3,9 @@
 #include <random>
 #include <vector>
 
+#include "protocol/cobs.hpp"
 #include "protocol/frame_parser.hpp"
+#include "vector_loader.hpp"
 
 namespace {
 
@@ -66,14 +68,31 @@ TEST(FrameParser, BackToBackFrames) {
   EXPECT_EQ(totalErrors(p.counters()), 0u);
 }
 
-TEST(FrameParser, ExposesFrameCrc) {
-  cn::FrameParser p;
-  const Bytes w = wire(kA);
-  ASSERT_EQ(feed(p, w).size(), 1u);
-  EXPECT_NE(p.frameCrc(), 0);
-  cn::FrameParser q;
-  feed(q, w);
-  EXPECT_EQ(p.frameCrc(), q.frameCrc());
+// The dispatcher's dedup key is this CRC, so pin it to the bytes on the wire:
+// the shared vector's frame, COBS-decoded, ends in the CRC little-endian.
+TEST(FrameParser, FrameCrcIsTheLittleEndianTrailerOfTheWireFrame) {
+  const auto doc = cn::loadVectors("frames.json");
+  for (const auto& c : doc.at("cases")) {
+    if (c.at("name") != "ping_hello_seq16") continue;
+    const Bytes w = cn::hexToBytes(c.at("wire_hex").get<std::string>());
+    ASSERT_EQ(w.back(), 0x00);
+    Bytes decoded(cn::kMaxDecodedFrame);
+    size_t n = 0;
+    ASSERT_EQ(cn::cobsDecode(cn::ByteSpan(w.data(), w.size() - 1),
+                             cn::MutableByteSpan(decoded.data(), decoded.size()), n),
+              cn::CobsError::Ok);
+    ASSERT_GE(n, 6u);
+    const uint16_t wireCrc = static_cast<uint16_t>(decoded[n - 2] | (decoded[n - 1] << 8));
+
+    cn::FrameParser p;
+    bool got = false;
+    for (uint8_t b : w) got = p.push(b) || got;
+    ASSERT_TRUE(got);
+    EXPECT_EQ(p.frameCrc(), wireCrc);
+    EXPECT_EQ(p.frameCrc(), 0xB69A);  // 9A B6 on the wire, little-endian
+    return;
+  }
+  FAIL() << "ping_hello_seq16 vector missing";
 }
 
 TEST(FrameParser, LeadingDelimitersIgnored) {

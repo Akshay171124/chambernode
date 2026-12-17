@@ -3,9 +3,13 @@
 #
 #   tools/sim_run.sh [--diagram F] [--vcd OUT] [--sim-ms N] [--expect-exit K] -- <chambernode args>
 #
+# With no chambernode arguments after "--" the simulator is left running with
+# the RFC 2217 port (localhost:4000) open until Ctrl-C, so a CLI can be run
+# against it from another terminal. --sim-ms still caps the run.
+#
 # --diagram F      diagram file, relative to sim/ (default diagram.json)
 # --vcd OUT        write the logic-analyzer VCD to OUT
-# --sim-ms N       wokwi-cli --timeout, a safety cap only (default 60000)
+# --sim-ms N       wokwi-cli --timeout, a safety cap only (default 60000; 600000 when interactive)
 # --expect-exit K  required CLI exit code (default 0)
 #
 # How wokwi-cli is stopped: it writes the VCD on SIGINT (measured, see the PR),
@@ -22,7 +26,7 @@ CLI_DLL=${CLI_DLL:-$root/host/src/ChamberNode.Cli/bin/Release/net10.0/chambernod
 
 diagram=diagram.json
 vcd=
-sim_ms=60000
+sim_ms=
 expect=0
 while [ $# -gt 0 ]; do
   case $1 in
@@ -34,7 +38,12 @@ while [ $# -gt 0 ]; do
     *) echo "sim_run: unknown option $1" >&2; exit 64 ;;
   esac
 done
-[ $# -gt 0 ] || { echo "sim_run: no chambernode arguments after --" >&2; exit 64; }
+interactive=
+[ $# -gt 0 ] || interactive=1
+# Default safety cap: 60 s for a scripted run, 10 min for an interactive one.
+if [ -z "$sim_ms" ]; then
+  if [ -n "$interactive" ]; then sim_ms=600000; else sim_ms=60000; fi
+fi
 
 # The token is only exported to wokwi-cli; it is never printed or logged.
 if [ -f "$HOME/.config/wokwi/env" ]; then
@@ -83,6 +92,18 @@ if [ -z "$ready" ]; then
   echo "sim_run: wokwi-cli did not report 'RFC 2217 server listening'; its output:" >&2
   cat "$log" >&2
   exit 3
+fi
+
+if [ -n "$interactive" ]; then
+  echo "sim_run: simulator running; RFC 2217 serial port on localhost:4000. Ctrl-C stops it."
+  echo "sim_run: connect from another terminal with"
+  echo "  chambernode --tcp localhost:4000 <command>     e.g. ping hello"
+  echo "  (this checkout: $DOTNET $CLI_DLL --tcp localhost:4000 <command>)"
+  trap 'exit 130' INT TERM
+  # wait returns when wokwi-cli exits on its own (--sim-ms cap) or a signal arrives.
+  wait "$wpid" 2>/dev/null
+  wpid=
+  exit 0
 fi
 
 "$DOTNET" "$CLI_DLL" --tcp localhost:4000 "$@"

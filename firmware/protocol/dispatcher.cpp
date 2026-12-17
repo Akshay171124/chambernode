@@ -99,7 +99,9 @@ size_t Dispatcher::handle(const Frame& req, uint16_t reqCrc, MutableByteSpan out
   // update, no duplicate count. Otherwise a retry would re-run side effects.
   if (out.size < kMaxEncodedFrame) return 0;
 
-  if (cacheValid_ && req.seq == cacheSeq_ && reqCrc == cacheCrc_) {
+  // Unsigned subtraction: correct across a wrap of the 64-bit microsecond count.
+  const bool fresh = (clock_.nowUs() - cachedAtUs_) < uint64_t{kDedupWindowMs} * 1000;
+  if (cacheValid_ && fresh && req.seq == cacheSeq_ && reqCrc == cacheCrc_) {
     std::copy_n(cache_.begin(), cacheLen_, out.data);
     ++duplicates_;
     return cacheLen_;
@@ -117,6 +119,7 @@ size_t Dispatcher::handle(const Frame& req, uint16_t reqCrc, MutableByteSpan out
   cacheLen_ = n;
   cacheSeq_ = req.seq;
   cacheCrc_ = reqCrc;
+  cachedAtUs_ = clock_.nowUs();  // after execute(): a slow command does not eat the window
   cacheValid_ = true;
   return n;
 }

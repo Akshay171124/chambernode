@@ -18,7 +18,11 @@ constexpr uint8_t kSr1Wel = 0x02;
 
 constexpr uint8_t kWinbondManufacturer = 0xEF;  // section 8.1.1 p.21
 constexpr uint8_t kMemoryType = 0x40;           // W25Q32JV (IQ/JQ)
-constexpr uint8_t kCapacityCode = 0x16;
+// Capacity byte: 0x16 is the W25Q32 (4 MiB). 0x17 is the W25Q64 (8 MiB), which
+// is accepted and used as a 4 MiB device: the upper half stays unused, so
+// nothing can alias. Anything smaller would alias and is rejected.
+constexpr uint8_t kCapacityCode32 = 0x16;
+constexpr uint8_t kCapacityCode64 = 0x17;
 
 // Timeouts use the MAXIMUM values (AC section 9.6 p.64-65), not typical:
 // tPP max 3 ms, tSE (4 KB) max 400 ms.
@@ -79,8 +83,9 @@ Status W25qFlash::init() {
   id_ = id;
   // Full ID, not just the maker: capacity is fixed at 4 MiB, so a smaller
   // Winbond part (e.g. W25Q16, EF 40 15) would silently alias addresses.
+  // Larger parts (W25Q64, EF 40 17) cannot alias and are accepted.
   if (id.manufacturer != kWinbondManufacturer || id.memoryType != kMemoryType ||
-      id.capacity != kCapacityCode) {
+      (id.capacity != kCapacityCode32 && id.capacity != kCapacityCode64)) {
     return Status::WrongDevice;
   }
   return Status::Ok;

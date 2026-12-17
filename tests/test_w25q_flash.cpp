@@ -64,6 +64,12 @@ TEST(W25qFlash, WrongCapacityIsWrongDevice) {
   EXPECT_EQ(r.bus.windows().size(), 1u);
 }
 
+TEST(W25qFlash, W25q64IsAcceptedAsFourMiB) {
+  Rig r(0xEF, 0x40, 0x17);  // W25Q64: larger part, used as a 4 MiB device
+  EXPECT_EQ(r.flash.init(), cn::Status::Ok);
+  EXPECT_EQ(r.flash.jedecId().capacity, 0x17);
+}
+
 TEST(W25qFlash, WrongTypeIsWrongDevice) {
   Rig r(0xEF, 0x70, 0x16);
   EXPECT_EQ(r.flash.init(), cn::Status::WrongDevice);

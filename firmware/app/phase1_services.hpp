@@ -12,8 +12,9 @@
 
 namespace cn {
 
-// Flash self-test target: the last 4 KB sector of the W25Q32JV, so it never
-// touches data a later phase might keep at the bottom of the chip.
+// Flash self-test target: the last 4 KB sector of the first 4 MiB (the whole
+// chip on a W25Q32JV; a W25Q64 is used as a 4 MiB device), so it never touches
+// data a later phase might keep at the bottom of the chip.
 constexpr uint32_t kSelfTestSector = 0x3FF000;
 // 64 bytes from 0x3FF0E0 run to 0x3FF11F, crossing the page boundary at
 // 0x3FF100, so the test exercises W25qFlash::program's page split.

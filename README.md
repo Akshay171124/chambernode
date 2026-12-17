@@ -104,7 +104,7 @@ Parts list, from the original project brief:
 |---|---|
 | Raspberry Pi Pico (RP2040), with headers | MCU |
 | BME280 breakout (BMP280 also fine) | I2C sensor: temperature, pressure. The chip ID tells them apart: 0x60 is a BME280, 0x58 a BMP280. |
-| W25Q32 or W25Q64 SPI NOR flash module | Recipe and fault-log storage |
+| W25Q32 or W25Q64 SPI NOR flash module | Recipe and fault-log storage. The firmware accepts both and uses 4 MiB of either (a W25Q64's upper half stays unused). |
 | USB-to-UART adapter (CP2102 or FT232) set to 3.3 V logic | Host link |
 | 8-channel 24 MHz logic analyzer (fx2lafw-compatible) + PulseView (sigrok) | Decode and capture every bus |
 | Breadboard, jumpers, LEDs, resistors; optional small 5 V fan with a logic-level MOSFET | Actuators standing in for heater and pump |

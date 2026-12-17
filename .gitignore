@@ -4,3 +4,4 @@ obj/
 *.wokwi.log
 sim/chips/**/wokwi-api.h
 .DS_Store
+__pycache__/

@@ -40,6 +40,8 @@ The wire protocol is documented in [docs/protocol.md](docs/protocol.md).
 
 ## Quick start
 
+Clone with `git clone --recurse-submodules` (FreeRTOS-Kernel is a submodule); in an existing clone run `git submodule update --init`.
+
 ```
 make test           # C++ (GoogleTest), .NET and Python tool tests
 make firmware       # build the RP2040 firmware (UF2 and ELF) into build/firmware

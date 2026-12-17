@@ -54,6 +54,14 @@ class SpscRing {
 
   uint32_t dropped() const { return dropped_.load(std::memory_order_relaxed); }
 
+  // TEST ONLY: sets both counters to `value` (ring stays empty) so a test can
+  // start just below 2^32 and cross the wrap. Not thread-safe; call it before
+  // any push/pop. Production code must never call it.
+  void seedIndicesForTest(uint32_t value) {
+    head_.store(value, std::memory_order_relaxed);
+    tail_.store(value, std::memory_order_relaxed);
+  }
+
  private:
   static constexpr uint32_t kMask = static_cast<uint32_t>(N - 1);
   uint8_t buf_[N] = {};

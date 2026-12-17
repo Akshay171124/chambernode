@@ -351,6 +351,120 @@ class WokwiShape(Base):
                          (0, "5\n"))
 
 
+def trace_vcd(changes, names=("A", "B"), timescale="1 ns"):
+    """Synthetic VCD with 1-bit signals `names` (codes 'a', 'b', ...), all low
+    at t = 0.  `changes` is a list of (time_us, name, value) in time order."""
+    codes = {n: chr(ord("a") + i) for i, n in enumerate(names)}
+    head = "$timescale %s $end\n$scope module top $end\n" % timescale
+    for n in names:
+        head += "$var wire 1 %s %s $end\n" % (codes[n], n)
+    head += "$upscope $end\n$enddefinitions $end\n$dumpvars\n"
+    head += "".join("0%s\n" % codes[n] for n in names) + "$end\n"
+    body, last = "", None
+    for t_us, n, v in changes:
+        t = int(round(t_us * 1000))
+        if t != last:
+            body += "#%d\n" % t
+            last = t
+        body += "%s%s\n" % (v, codes[n])
+    return head + body
+
+
+def pulse_changes(name, rises_us, width_us=100):
+    out = []
+    for t in rises_us:
+        out += [(t, name, "1"), (t + width_us, name, "0")]
+    return out
+
+
+class TraceTools(Base):
+    def test_period_stats_counts_first_rise_per_period(self):
+        # Plan edges 0, 10000, 10300 (a resume), 20010, 30000 us, shifted by
+        # 1000 us because a rise at t = 0 is initial state, not an edge.
+        off = 1000
+        rises = [off + t for t in (0, 10000, 10300, 20010, 30000)]
+        v = trace_vcd(pulse_changes("A", rises))
+        code, out, _ = self.run_cli(
+            v, "--channel", "A", "--nominal-us", "10000",
+            "--min-gap-us", "5000", cmd="period-stats")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv["n"], "4")
+        self.assertEqual(kv["max_grid_dev_us"], "10.000")
+        self.assertEqual(kv["min_us"], "9990.000")
+        self.assertEqual(kv["max_us"], "10010.000")
+        self.assertEqual(kv["mean_us"], "10000.000")
+
+    def test_latency_excludes_when_target_already_high(self):
+        ch = (pulse_changes("A", [100]) + [(150, "B", "1"), (200, "B", "0")]
+              + [(300, "B", "1")] + pulse_changes("A", [350], 20)
+              + [(500, "B", "0")] + pulse_changes("A", [600])
+              + [(640, "B", "1"), (700, "B", "0")])
+        ch.sort(key=lambda c: c[0])
+        code, out, _ = self.run_cli(trace_vcd(ch), "--from", "A", "--to", "B",
+                                    cmd="latency")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv, {"n": "2", "excluded": "1", "min_us": "40.000",
+                              "max_us": "50.000", "mean_us": "45.000"})
+
+    def test_high_durations_stats(self):
+        ch = (pulse_changes("A", [100], 10) + pulse_changes("A", [200], 30)
+              + pulse_changes("A", [400], 20))
+        code, out, _ = self.run_cli(trace_vcd(ch), "--channel", "A",
+                                    cmd="high-durations")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv, {"n": "3", "min_us": "10.000", "max_us": "30.000",
+                              "mean_us": "20.000"})
+
+    def test_find_preemption_first_match_and_none(self):
+        # Low falls at 500 but high rises 5 us later: outside 2000 ns.
+        # Second pair: low falls at 1000, high rises 1.5 us later: a match.
+        ch = [(100, "B", "1"), (500, "B", "0"), (505, "A", "1"),
+              (510, "A", "0"), (900, "B", "1"), (1000, "B", "0"),
+              (1001.5, "A", "1"), (1100, "A", "0")]
+        v = trace_vcd(ch)
+        code, out, _ = self.run_cli(v, "--high", "A", "--low", "B",
+                                    "--within-ns", "2000",
+                                    cmd="find-preemption")
+        self.assertEqual((code, out), (0, "t_ns=1001500\n"))
+        code, out, _ = self.run_cli(v, "--high", "A", "--low", "B",
+                                    "--within-ns", "1000",
+                                    cmd="find-preemption")
+        self.assertEqual((code, out), (1, ""))
+
+    def test_trace_diagram_wires_match_channel_names(self):
+        import json
+        root = os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))))
+        with open(os.path.join(root, "sim", "diagram-trace.json")) as f:
+            trace = json.load(f)
+        with open(os.path.join(root, "sim", "diagram.json")) as f:
+            base = json.load(f)
+        analyzers = [p for p in trace["parts"]
+                     if p["type"] == "wokwi-logic-analyzer"]
+        self.assertEqual(len(analyzers), 1)
+        names = analyzers[0]["attrs"]["channelNames"].split(",")
+        self.assertEqual(names, ["T_COMMS", "T_CONTROL", "T_SENSOR",
+                                 "T_STORAGE", "T_RXISR", "RX", "TX", "SCL"])
+        pins = ["GP10", "GP11", "GP12", "GP13", "GP14", "GP1", "GP0", "GP5"]
+        wires = {c[0]: c[1] for c in trace["connections"]}
+        aid = analyzers[0]["id"]
+        for k, pin in enumerate(pins):
+            self.assertEqual(wires["%s:D%d" % (aid, k)], "pico:" + pin)
+
+        # Everything but the analyzer channel names and D0-D7 wires is as in
+        # diagram.json.
+        def strip(d):
+            parts = [dict(p, attrs={}) if p["type"] == "wokwi-logic-analyzer"
+                     else p for p in d["parts"]]
+            conns = [c for c in d["connections"]
+                     if not c[0].startswith(aid + ":D")]
+            return parts, conns
+        self.assertEqual(strip(trace), strip(base))
+
+
 class ParseSignals(unittest.TestCase):
     def test_extra_channel_and_timescale(self):
         text = make_vcd("#10\n0!\n#20\n1$\n", timescale="10 ns",

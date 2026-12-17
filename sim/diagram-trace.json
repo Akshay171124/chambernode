@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "author": "ChamberNode",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-pi-pico",
+      "id": "pico",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "chip-bme280",
+      "id": "bme",
+      "top": -20,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "chip-w25q",
+      "id": "flash",
+      "top": 100,
+      "left": 200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "logic1",
+      "top": 220,
+      "left": 200,
+      "attrs": {
+        "channelNames": "T_COMMS,T_CONTROL,T_SENSOR,T_STORAGE,T_RXISR,RX,TX,SCL"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "$serialMonitor:RX",
+      "pico:GP0",
+      "green",
+      []
+    ],
+    [
+      "$serialMonitor:TX",
+      "pico:GP1",
+      "blue",
+      []
+    ],
+    [
+      "bme:SDA",
+      "pico:GP4",
+      "green",
+      []
+    ],
+    [
+      "bme:SCL",
+      "pico:GP5",
+      "orange",
+      []
+    ],
+    [
+      "bme:VCC",
+      "pico:3V3",
+      "red",
+      []
+    ],
+    [
+      "bme:GND",
+      "pico:GND.8",
+      "black",
+      []
+    ],
+    [
+      "flash:MISO",
+      "pico:GP16",
+      "green",
+      []
+    ],
+    [
+      "flash:CS",
+      "pico:GP17",
+      "purple",
+      []
+    ],
+    [
+      "flash:SCK",
+      "pico:GP18",
+      "orange",
+      []
+    ],
+    [
+      "flash:MOSI",
+      "pico:GP19",
+      "blue",
+      []
+    ],
+    [
+      "flash:VCC",
+      "pico:3V3",
+      "red",
+      []
+    ],
+    [
+      "flash:GND",
+      "pico:GND.8",
+      "black",
+      []
+    ],
+    [
+      "logic1:D0",
+      "pico:GP10",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D1",
+      "pico:GP11",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D2",
+      "pico:GP12",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D3",
+      "pico:GP13",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D4",
+      "pico:GP14",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D5",
+      "pico:GP1",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D6",
+      "pico:GP0",
+      "gray",
+      []
+    ],
+    [
+      "logic1:D7",
+      "pico:GP5",
+      "gray",
+      []
+    ],
+    [
+      "logic1:GND",
+      "pico:GND.8",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

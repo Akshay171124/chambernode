@@ -23,16 +23,16 @@ Everything: simulated (Wokwi, wokwi-cli 0.29.1). The firmware ELF built for the 
   | ChamberNode.Protocol     |               | protocol: FrameParser,        |
   |   Transport (retry/seq)  |               |   Dispatcher (dedup), COBS,   |
   |   FrameCodec, COBS, CRC  |               |   CRC-16, log frames          |
-  +--------------------------+               +-------------------------------+
-  | link: TcpRfc2217Link     |               | drivers: Bme280, W25qFlash    |
-  +------------+-------------+               +-------------------------------+
+  |   TcpRfc2217Link (link)  |               +-------------------------------+
+  +------------+-------------+               | drivers: Bme280, W25qFlash    |
+               |                             +-------------------------------+
                |                             | hal: I2C / SPI / UART / GPIO  |
                |                             |   interfaces + rp2040 impl    |
                |                             +---------------+---------------+
                |                                             |
                |   COBS frames, 115200 baud, via an          |   I2C0, SPI0
-               +----- RFC 2217 TCP server (port 4000) ------>+---> BME280, W25Q32JV
-                                                             |   (custom chips)
+               +----- RFC 2217 TCP server (port 4000) ------>+---> sim/chips: bme280, w25q
+                                                             |     (bus_jammer: fault diagram only)
                                                              +---> logic analyzer
 ```
 
@@ -43,14 +43,15 @@ The wire protocol is documented in [docs/protocol.md](docs/protocol.md).
 ```
 make test           # C++ (GoogleTest), .NET and Python tool tests
 make firmware       # build the RP2040 firmware (UF2 and ELF) into build/firmware
-make chips          # compile the Wokwi custom chips to WASM into build/chips
+make chips          # compile the Wokwi custom chips to WASM into build/chips (needs wokwi-cli)
 make sim-smoke      # run ping, read-sensor, read-flash-id and flash-selftest in the simulator
 make captures       # regenerate every capture in docs/captures
 make check-captures # decode the committed captures and check them (needs sigrok-cli)
 ```
 
 - `make firmware` needs the Pico SDK and an Arm GNU toolchain: set `PICO_SDK_PATH` and `PICO_TOOLCHAIN_PATH` (the Makefile has defaults under `$HOME`).
-- `make chips`, `make sim-smoke` and `make captures` use `wokwi-cli` (simulated (Wokwi, wokwi-cli 0.29.1)) and need `WOKWI_CLI_TOKEN` in the environment (or in `~/.config/wokwi/env`, which `tools/sim_run.sh` reads). They use Wokwi simulation minutes; see [docs/simulation.md](docs/simulation.md#free-plan-limits).
+- `make chips` only runs `wokwi-cli chip compile`: it needs `wokwi-cli` but no token and uses no Wokwi minutes.
+- `make sim-smoke` and `make captures` run `wokwi-cli` (simulated (Wokwi, wokwi-cli 0.29.1)) and need `WOKWI_CLI_TOKEN` in the environment (or in `~/.config/wokwi/env`, which `tools/sim_run.sh` reads). They use Wokwi simulation minutes; see [docs/simulation.md](docs/simulation.md#free-plan-limits).
 - `make check-captures` needs `sigrok-cli` and uses no Wokwi minutes.
 - Interactive use: `make sim ARGS="ping hello"`.
 
@@ -81,7 +82,7 @@ All captures are simulated (Wokwi, wokwi-cli 0.29.1): the real firmware ELF and 
 | `i2c_nack_absent` | Two transactions, each only an address write to 0x76 that gets a NACK, then a Stop. No data bytes appear. This is the sensor-absent diagram, where the BME280 chip does not acknowledge. | [vcd](docs/captures/i2c_nack_absent.vcd), [sr](docs/captures/i2c_nack_absent.sr), [decode](docs/captures/i2c_nack_absent.decoded.txt) | PulseView screenshot: added by Akshay |
 | `i2c_bus_recovery` | Four transactions to 0x76 (chip-ID read of 0x60, E0/B6 write, F3 read, 24-byte read from 88), all ACKed, with no decoder warnings. This is the bus-jammed diagram, where a fault chip holds SDA low at start-up. `vcd_tool.py scl-rises-before-sda-release` counts 5 SCL rising edges before SDA is released, which matches the chip's `release_after` setting of 5. | [vcd](docs/captures/i2c_bus_recovery.vcd), [sr](docs/captures/i2c_bus_recovery.sr), [decode](docs/captures/i2c_bus_recovery.decoded.txt) | PulseView screenshot: added by Akshay |
 | `spi_jedec_id` | Two flash ID reads in this decode, each showing the bytes 9F (the command), EF, 40, 16 (the JEDEC ID of the W25Q32JV). The decode interleaves MISO then MOSI per word, so each pair reads MISO first. In the first window the leading MISO byte reads 7F, not FF: MISO is 0 from the start of the capture, CS falls at 5882152 ns, the first SCK rise is at 5882992 ns and MISO only rises (the model idles high) at 5883248 ns, so bit 7 is sampled low. In the second window MISO rises with CS, so it reads FF. | [vcd](docs/captures/spi_jedec_id.vcd), [sr](docs/captures/spi_jedec_id.sr), [decode](docs/captures/spi_jedec_id.decoded.txt) | PulseView screenshot: added by Akshay |
-| `spi_page_program_busy` | Decoded as MOSI bytes only. After two JEDEC ID reads it shows write-enable (06), sector erase (20) at address 3F F0 00, and a long run of status reads (05) while the flash is busy. Then come write-enable and a page program (02) at 3F F0 E0 with 32 data bytes stepping by 7 (03, 0A, 11, ...), more status reads, and a second program at 3F F1 00 that continues the pattern (E3, EA, F1, ...). A read (03) follows, clocking out FF. | [vcd](docs/captures/spi_page_program_busy.vcd), [sr](docs/captures/spi_page_program_busy.sr), [decode](docs/captures/spi_page_program_busy.decoded.txt) | PulseView screenshot: added by Akshay |
+| `spi_page_program_busy` | Decoded as MOSI bytes only. After two JEDEC ID reads it shows write-enable (06), a status read (05 00), sector erase (20) at address 3F F0 00, and a long run of status reads (05) while the flash is busy. Then come write-enable and a page program (02) at 3F F0 E0 with 32 data bytes stepping by 7 (03, 0A, 11, ...), more status reads, and a second program at 3F F1 00 that continues the pattern (E3, EA, F1, ...). A read command (03) follows, with 3F F0 E0 as its address; the FF bytes after it are the host's dummy bytes on MOSI, and MISO is not decoded in this capture. | [vcd](docs/captures/spi_page_program_busy.vcd), [sr](docs/captures/spi_page_program_busy.sr), [decode](docs/captures/spi_page_program_busy.decoded.txt) | PulseView screenshot: added by Akshay |
 | `uart_frame` | Thirteen bytes decoded on the RX channel: 04 10 01 05 08 68 65 6C 6C 6F 9A B6 00. This is the on-the-wire form of a Ping request with sequence 16 and payload "hello", ending in the 0x00 delimiter. It is the worked example in [docs/protocol.md](docs/protocol.md). | [vcd](docs/captures/uart_frame.vcd), [sr](docs/captures/uart_frame.sr), [decode](docs/captures/uart_frame.decoded.txt) | PulseView screenshot: added by Akshay |
 
 ## Measurements

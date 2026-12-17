@@ -4,6 +4,24 @@
 Standard library only.  Usage:
     python3 -I tools/vcd_tool.py scl-freq <vcd> [--last-transaction]
     python3 -I tools/vcd_tool.py scl-rises-before-sda-release <vcd>
+    python3 -I tools/vcd_tool.py period-stats <vcd> --channel NAME
+        --nominal-us N --min-gap-us N
+    python3 -I tools/vcd_tool.py latency <vcd> --from NAME --to NAME
+    python3 -I tools/vcd_tool.py high-durations <vcd> --channel NAME
+    python3 -I tools/vcd_tool.py find-preemption <vcd> --high NAME --low NAME
+        --within-ns N
+
+The last four are the Phase 2 trace-pin measurements.  They print key=value
+lines with times in microseconds rounded to 3 decimals, computed from integer
+picosecond times (so any declared $timescale works).
+
+max_grid_dev_us (period-stats) is the distance from each counted edge to the
+nearest point of a grid of period --nominal-us anchored at the first counted
+edge, maximised over the edges.  It is therefore capped at nominal/2, and an
+off-grid first edge shifts the whole grid.
+
+latency and high-durations print a warning on stderr (stdout is unchanged)
+when a rising edge cannot be measured because the capture ends first.
 
 Parsing follows IEEE 1364 section 18 (VCD): header keyword sections, scalar
 value changes (`1!`), `#<time>` lines, vector/real changes (ignored).
@@ -203,6 +221,114 @@ def rises_before_release(events):
     raise VcdError("SDA never rises after t=0")
 
 
+def _ps(t_s):
+    """Seconds (as parsed) to integer picoseconds."""
+    return int(round(t_s * 1e12))
+
+
+def _us(ps):
+    return "%.3f" % (ps / 1e6)
+
+
+def _trace_events(path, names):
+    return [(_ps(t), name, v) for t, name, v in parse_signals(path, names)[1]]
+
+
+def _rises(events, name):
+    return [t for _, t, n, _, new in edges(events) if n == name and new == "1"]
+
+
+def _stats(prefix, values):
+    return ["%smin_us=%s" % (prefix, _us(min(values))),
+            "%smax_us=%s" % (prefix, _us(max(values))),
+            "%smean_us=%s" % (prefix, _us(sum(values) / len(values)))]
+
+
+def period_stats(events, name, nominal_us, min_gap_us):
+    nominal, gap = round(nominal_us * 1e6), round(min_gap_us * 1e6)
+    if nominal <= 0:
+        raise VcdError("--nominal-us must be positive")
+    counted = []
+    for t in _rises(events, name):
+        if not counted or t - counted[-1] >= gap:
+            counted.append(t)
+    if len(counted) < 2:
+        raise VcdError("fewer than 2 counted rising edges on %s (found %d)"
+                       % (name, len(counted)))
+    periods = [b - a for a, b in zip(counted, counted[1:])]
+    first = counted[0]
+    dev = max(abs(t - first - ((t - first + nominal // 2) // nominal) * nominal)
+              for t in counted)
+    return (["n=%d" % len(counted)] + _stats("", periods)
+            + ["max_grid_dev_us=%s" % _us(dev)])
+
+
+def latency(events, src, dst, warnings):
+    state, pending, lat, excluded = {}, [], [], 0
+    clean = {idx: (t, n, new) for idx, t, n, _, new in edges(events)}
+    for idx, (_, n, v) in enumerate(events):
+        edge = clean.get(idx)
+        if edge and edge[2] == "1":
+            if n == src:
+                if state.get(dst) == "1":
+                    excluded += 1
+                else:
+                    pending.append(edge[0])
+            elif n == dst:
+                lat += [edge[0] - t0 for t0 in pending]
+                pending = []
+        state[n] = v
+    if not lat:
+        raise VcdError("no %s rising edge followed by a %s rising edge"
+                       % (src, dst))
+    if pending:
+        warnings.append("%d rising edge(s) of %s had no later %s rise"
+                        % (len(pending), src, dst))
+    return ["n=%d" % len(lat), "excluded=%d" % excluded] + _stats("", lat)
+
+
+def high_durations(events, name, warnings):
+    rise, durs = None, []
+    for _, t, n, _, new in edges(events):
+        if n != name:
+            continue
+        if new == "1":
+            rise = t
+        elif rise is not None:
+            durs.append(t - rise)
+            rise = None
+    if not durs:
+        raise VcdError("no complete high pulse on %s" % name)
+    if rise is not None:
+        warnings.append("%s was still high at the end of the capture; "
+                        "that pulse is not counted" % name)
+    return ["n=%d" % len(durs)] + _stats("", durs)
+
+
+def find_preemption(events, high, low, within_ns):
+    """First rise of `high` within +/- within_ns of a fall of `low`."""
+    bound = round(within_ns * 1000)
+    falls = [t for _, t, n, _, new in edges(events) if n == low and new == "0"]
+    for t in _rises(events, high):
+        if any(abs(t - f) <= bound for f in falls):
+            return ["t_ns=%d" % round(t / 1000)]
+    return None
+
+
+def _trace_command(args, warnings):
+    if args.cmd == "period-stats":
+        ev = _trace_events(args.vcd, (args.channel,))
+        return period_stats(ev, args.channel, args.nominal_us, args.min_gap_us)
+    if args.cmd == "latency":
+        ev = _trace_events(args.vcd, (args.src, args.dst))
+        return latency(ev, args.src, args.dst, warnings)
+    if args.cmd == "high-durations":
+        ev = _trace_events(args.vcd, (args.channel,))
+        return high_durations(ev, args.channel, warnings)
+    ev = _trace_events(args.vcd, (args.high, args.low))
+    return find_preemption(ev, args.high, args.low, args.within_ns)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="vcd_tool.py", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -213,8 +339,43 @@ def main(argv=None):
     p = sub.add_parser("scl-rises-before-sda-release",
                        help="count SCL rising edges before the first SDA rise")
     p.add_argument("vcd")
+    p = sub.add_parser("period-stats",
+                       help="period statistics of a trace channel; max_grid_dev_us is the "
+                            "distance to the nearest point of a grid anchored at the "
+                            "first counted edge (at most nominal/2)")
+    p.add_argument("vcd")
+    p.add_argument("--channel", required=True)
+    p.add_argument("--nominal-us", type=float, required=True)
+    p.add_argument("--min-gap-us", type=float, required=True,
+                   help="ignore rising edges closer than this to the last counted one")
+    p = sub.add_parser("latency",
+                       help="time from each rising edge of --from to the next of --to")
+    p.add_argument("vcd")
+    p.add_argument("--from", dest="src", required=True)
+    p.add_argument("--to", dest="dst", required=True)
+    p = sub.add_parser("high-durations",
+                       help="statistics of the high pulses of a channel")
+    p.add_argument("vcd")
+    p.add_argument("--channel", required=True)
+    p = sub.add_parser("find-preemption",
+                       help="first time LOW falls and HIGH rises within a bound")
+    p.add_argument("vcd")
+    p.add_argument("--high", required=True)
+    p.add_argument("--low", required=True)
+    p.add_argument("--within-ns", type=float, required=True)
     args = ap.parse_args(argv)
     try:
+        if args.cmd in ("period-stats", "latency", "high-durations",
+                        "find-preemption"):
+            warnings = []
+            lines = _trace_command(args, warnings)
+            for w in warnings:
+                print("vcd_tool: warning: %s" % w, file=sys.stderr)
+            if lines is None:
+                print("vcd_tool: no preemption found", file=sys.stderr)
+                return 1
+            print("\n".join(lines))
+            return 0
         events = parse(args.vcd)
         if args.cmd == "scl-freq":
             result = scl_freq(events, args.last_transaction)

@@ -351,6 +351,224 @@ class WokwiShape(Base):
                          (0, "5\n"))
 
 
+def trace_vcd(changes, names=("A", "B"), timescale="1 ns", tick_ns=1):
+    """Synthetic VCD with 1-bit signals `names` (codes 'a', 'b', ...), all low
+    at t = 0.  `changes` is a list of (time_us, name, value) in time order."""
+    codes = {n: chr(ord("a") + i) for i, n in enumerate(names)}
+    head = "$timescale %s $end\n$scope module top $end\n" % timescale
+    for n in names:
+        head += "$var wire 1 %s %s $end\n" % (codes[n], n)
+    head += "$upscope $end\n$enddefinitions $end\n$dumpvars\n"
+    head += "".join("0%s\n" % codes[n] for n in names) + "$end\n"
+    body, last = "", None
+    for t_us, n, v in changes:
+        t = int(round(t_us * 1000 / tick_ns))
+        if t != last:
+            body += "#%d\n" % t
+            last = t
+        body += "%s%s\n" % (v, codes[n])
+    return head + body
+
+
+def pulse_changes(name, rises_us, width_us=100):
+    out = []
+    for t in rises_us:
+        out += [(t, name, "1"), (t + width_us, name, "0")]
+    return out
+
+
+class TraceTools(Base):
+    def test_period_stats_counts_first_rise_per_period(self):
+        # Plan edges 0, 10000, 10300 (a resume), 20010, 30000 us, shifted by
+        # 1000 us because a rise at t = 0 is initial state, not an edge.
+        off = 1000
+        rises = [off + t for t in (0, 10000, 10300, 20010, 30000)]
+        v = trace_vcd(pulse_changes("A", rises))
+        code, out, _ = self.run_cli(
+            v, "--channel", "A", "--nominal-us", "10000",
+            "--min-gap-us", "5000", cmd="period-stats")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv["n"], "4")
+        self.assertEqual(kv["max_grid_dev_us"], "10.000")
+        self.assertEqual(kv["min_us"], "9990.000")
+        self.assertEqual(kv["max_us"], "10010.000")
+        self.assertEqual(kv["mean_us"], "10000.000")
+
+    def test_latency_excludes_when_target_already_high(self):
+        ch = (pulse_changes("A", [100]) + [(150, "B", "1"), (200, "B", "0")]
+              + [(300, "B", "1")] + pulse_changes("A", [350], 20)
+              + [(500, "B", "0")] + pulse_changes("A", [600])
+              + [(640, "B", "1"), (700, "B", "0")])
+        ch.sort(key=lambda c: c[0])
+        code, out, _ = self.run_cli(trace_vcd(ch), "--from", "A", "--to", "B",
+                                    cmd="latency")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv, {"n": "2", "excluded": "1", "min_us": "40.000",
+                              "max_us": "50.000", "mean_us": "45.000"})
+
+    def test_high_durations_stats(self):
+        ch = (pulse_changes("A", [100], 10) + pulse_changes("A", [200], 30)
+              + pulse_changes("A", [400], 20))
+        code, out, _ = self.run_cli(trace_vcd(ch), "--channel", "A",
+                                    cmd="high-durations")
+        self.assertEqual(code, 0)
+        kv = dict(line.split("=") for line in out.split())
+        self.assertEqual(kv, {"n": "3", "min_us": "10.000", "max_us": "30.000",
+                              "mean_us": "20.000"})
+
+    def test_find_preemption_first_match_and_none(self):
+        # Low falls at 500 but high rises 5 us later: outside 2000 ns.
+        # Second pair: low falls at 1000, high rises 1.5 us later: a match.
+        ch = [(100, "B", "1"), (500, "B", "0"), (505, "A", "1"),
+              (510, "A", "0"), (900, "B", "1"), (1000, "B", "0"),
+              (1001.5, "A", "1"), (1100, "A", "0")]
+        v = trace_vcd(ch)
+        code, out, _ = self.run_cli(v, "--high", "A", "--low", "B",
+                                    "--within-ns", "2000",
+                                    cmd="find-preemption")
+        self.assertEqual((code, out), (0, "t_ns=1001500\n"))
+        code, out, _ = self.run_cli(v, "--high", "A", "--low", "B",
+                                    "--within-ns", "1000",
+                                    cmd="find-preemption")
+        self.assertEqual((code, out), (1, ""))
+
+    def test_trace_diagram_wires_match_channel_names(self):
+        import json
+        root = os.path.dirname(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))))
+        with open(os.path.join(root, "sim", "diagram-trace.json")) as f:
+            trace = json.load(f)
+        with open(os.path.join(root, "sim", "diagram.json")) as f:
+            base = json.load(f)
+        analyzers = [p for p in trace["parts"]
+                     if p["type"] == "wokwi-logic-analyzer"]
+        self.assertEqual(len(analyzers), 1)
+        names = analyzers[0]["attrs"]["channelNames"].split(",")
+        self.assertEqual(names, ["T_COMMS", "T_CONTROL", "T_SENSOR",
+                                 "T_STORAGE", "T_RXISR", "RX", "TX", "SCL"])
+        pins = ["GP10", "GP11", "GP12", "GP13", "GP14", "GP1", "GP0", "GP5"]
+        wires = {c[0]: c[1] for c in trace["connections"]}
+        aid = analyzers[0]["id"]
+        for k, pin in enumerate(pins):
+            self.assertEqual(wires["%s:D%d" % (aid, k)], "pico:" + pin)
+
+        # Everything but the analyzer channel names and D0-D7 wires is as in
+        # diagram.json.
+        def strip(d):
+            parts = [dict(p, attrs={}) if p["type"] == "wokwi-logic-analyzer"
+                     else p for p in d["parts"]]
+            conns = [c for c in d["connections"]
+                     if not c[0].startswith(aid + ":D")]
+            return parts, conns
+        self.assertEqual(strip(trace), strip(base))
+
+
+def kv_of(out):
+    return dict(line.split("=") for line in out.split())
+
+
+class TraceToolsFixRound1(Base):
+    def preempt(self, changes, within="2000"):
+        return self.run_cli(trace_vcd(changes), "--high", "A", "--low", "B",
+                            "--within-ns", within, cmd="find-preemption")
+
+    def test_preemption_high_rises_before_low_falls(self):
+        ch = [(100, "B", "1"), (500, "A", "1"), (501.5, "B", "0"),
+              (600, "A", "0")]
+        self.assertEqual(self.preempt(ch)[:2], (0, "t_ns=500000\n"))
+
+    def test_preemption_low_falls_before_high_rises(self):
+        ch = [(100, "B", "1"), (500, "B", "0"), (501.5, "A", "1"),
+              (600, "A", "0")]
+        self.assertEqual(self.preempt(ch)[:2], (0, "t_ns=501500\n"))
+
+    def test_preemption_gap_exactly_the_bound_matches(self):
+        for ch in ([(100, "B", "1"), (500, "B", "0"), (502, "A", "1")],
+                   [(100, "B", "1"), (500, "A", "1"), (502, "B", "0")]):
+            self.assertEqual(self.preempt(ch)[0], 0)
+
+    def test_preemption_gap_one_ns_over_the_bound_is_no_match(self):
+        for ch in ([(100, "B", "1"), (500, "B", "0"), (502.001, "A", "1")],
+                   [(100, "B", "1"), (500, "A", "1"), (502.001, "B", "0")]):
+            self.assertEqual(self.preempt(ch)[:2], (1, ""))
+
+    def test_preemption_reports_first_in_time_at_the_high_rise(self):
+        # First candidate: high rises at 1000, low falls 1.5 us later (the
+        # low fall time would be 1001500).  Second: later, other order.
+        ch = [(100, "B", "1"), (1000, "A", "1"), (1001.5, "B", "0"),
+              (1100, "A", "0"), (1500, "B", "1"), (2000, "B", "0"),
+              (2000.5, "A", "1")]
+        self.assertEqual(self.preempt(ch)[:2], (0, "t_ns=1000000\n"))
+
+    def test_timescale_does_not_change_microsecond_output(self):
+        ch = (pulse_changes("A", [100, 10100, 20100], 30)
+              + [(160, "B", "1"), (170, "B", "0"), (10150, "B", "1"),
+                 (10160, "B", "0"), (20180, "B", "1"), (20190, "B", "0")])
+        ch.sort(key=lambda c: c[0])
+        cmds = [("latency", ["--from", "A", "--to", "B"]),
+                ("high-durations", ["--channel", "A"]),
+                ("period-stats", ["--channel", "A", "--nominal-us", "10000",
+                                  "--min-gap-us", "5000"])]
+        for cmd, args in cmds:
+            ref = self.run_cli(trace_vcd(ch), *args, cmd=cmd)
+            self.assertEqual(ref[0], 0)
+            for ts, tick in (("10 ns", 10), ("1 us", 1000)):
+                got = self.run_cli(trace_vcd(ch, timescale=ts, tick_ns=tick),
+                                   *args, cmd=cmd)
+                self.assertEqual(got[:2], ref[:2], (cmd, ts))
+        # Sanity: the reference really measured something.
+        self.assertEqual(kv_of(self.run_cli(
+            trace_vcd(ch), "--from", "A", "--to", "B", cmd="latency")[1])["n"],
+            "3")
+
+    def test_period_stats_min_gap_boundary(self):
+        # Gap of exactly min-gap counts; 4999 us after the counted edge does not.
+        ch = pulse_changes("A", [1000, 6000, 10999, 16000], 10)
+        code, out, _ = self.run_cli(
+            trace_vcd(ch), "--channel", "A", "--nominal-us", "5000",
+            "--min-gap-us", "5000", cmd="period-stats")
+        kv = kv_of(out)
+        self.assertEqual((kv["n"], kv["min_us"], kv["max_us"]),
+                         ("3", "5000.000", "10000.000"))
+
+    def test_period_stats_grid_is_anchored_at_first_edge(self):
+        # Offsets from the first-edge grid are 0, -100 and +200 us, so the
+        # worst deviation is 200 us.  Anchored at the second or the last edge
+        # it would be 300 us.
+        ch = pulse_changes("A", [1000, 10900, 21200], 10)
+        _, out, _ = self.run_cli(
+            trace_vcd(ch), "--channel", "A", "--nominal-us", "10000",
+            "--min-gap-us", "5000", cmd="period-stats")
+        self.assertEqual(kv_of(out)["max_grid_dev_us"], "200.000")
+
+    def test_latency_warns_on_unmatched_from_rise(self):
+        ch = pulse_changes("A", [100, 300]) + [(150, "B", "1"), (160, "B", "0")]
+        ch.sort(key=lambda c: c[0])
+        code, out, err = self.run_cli(trace_vcd(ch), "--from", "A", "--to", "B",
+                                      cmd="latency")
+        self.assertEqual(code, 0)
+        self.assertEqual(set(kv_of(out)),
+                         {"n", "excluded", "min_us", "max_us", "mean_us"})
+        self.assertEqual(err, "vcd_tool: warning: 1 rising edge(s) of A had "
+                              "no later B rise\n")
+
+    def test_high_durations_warns_on_pulse_still_high_at_end(self):
+        ch = pulse_changes("A", [100], 10) + [(300, "A", "1")]
+        code, out, err = self.run_cli(trace_vcd(ch), "--channel", "A",
+                                      cmd="high-durations")
+        self.assertEqual(code, 0)
+        self.assertEqual(set(kv_of(out)), {"n", "min_us", "max_us", "mean_us"})
+        self.assertEqual(err, "vcd_tool: warning: A was still high at the end "
+                              "of the capture; that pulse is not counted\n")
+
+    def test_no_warning_when_nothing_is_dropped(self):
+        ch = pulse_changes("A", [100], 10)
+        self.assertEqual(self.run_cli(trace_vcd(ch), "--channel", "A",
+                                      cmd="high-durations")[2], "")
+
+
 class ParseSignals(unittest.TestCase):
     def test_extra_channel_and_timescale(self):
         text = make_vcd("#10\n0!\n#20\n1$\n", timescale="10 ns",

@@ -1,5 +1,7 @@
 #include "app/phase1_services.hpp"
 
+#include <algorithm>
+
 namespace cn {
 
 namespace {
@@ -14,6 +16,45 @@ std::array<uint8_t, kSelfTestLen> selfTestPattern() {
 }
 
 }  // namespace
+
+bool Phase1Services::submit(const Job& job) {
+  if (haveResult_) return false;
+  JobResult r{job.token, Status::Ok, 0, {}};
+  switch (job.kind) {
+    case JobKind::ReadFlashId: {
+      std::array<uint8_t, 3> id{};
+      r.status = readFlashId(id);
+      if (r.status == Status::Ok) {
+        std::copy(id.begin(), id.end(), r.data.begin());
+        r.len = 3;
+      }
+      break;
+    }
+    case JobKind::FlashSelfTest:
+      r.status = flashSelfTest();
+      break;
+    case JobKind::SetI2cSpeed:
+      r.status = setI2cSpeed(job.arg);
+      break;
+    case JobKind::I2cRecover: {
+      uint8_t pulses = 0;
+      r.status = recoverI2c(pulses);
+      r.data[0] = pulses;
+      r.len = 1;
+      break;
+    }
+  }
+  result_ = r;
+  haveResult_ = true;
+  return true;
+}
+
+bool Phase1Services::takeResult(JobResult& out) {
+  if (!haveResult_) return false;
+  out = result_;
+  haveResult_ = false;
+  return true;
+}
 
 Status Phase1Services::readSensor(SensorSample& out) {
   // Lazy (re)init. Bme280 never re-initialises itself; this is the caller

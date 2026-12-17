@@ -25,6 +25,7 @@ enum class ErrorCode : uint8_t {
   BadLength = 0x02,
   InvalidArgument = 0x03,
   DeviceError = 0x04,  // payload[1] = uint8_t(cn::Status)
+  Busy = 0x05,         // a deferred command is already running, or it could not be queued
 };
 
 }  // namespace cn

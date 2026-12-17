@@ -15,9 +15,11 @@ endif()
 include(FetchContent)
 set(FETCHCONTENT_QUIET OFF)
 FetchContent_Declare(googletest
-  URL https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz)
+  URL https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz
+  URL_HASH SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c)
 FetchContent_Declare(nlohmann_json
-  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz)
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa)
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest nlohmann_json)
@@ -39,8 +41,12 @@ target_compile_options(chambernode_tests PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(chambernode_tests PRIVATE GTest::gtest_main nlohmann_json::nlohmann_json)
 
 if(CHAMBERNODE_SANITIZE)
-  target_compile_options(chambernode_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-  target_link_options(chambernode_tests PRIVATE -fsanitize=address,undefined)
+  # -fno-sanitize-recover=all makes any UBSan finding abort the test, so
+  # undefined behaviour fails the run instead of only printing a message.
+  target_compile_options(chambernode_tests PRIVATE -fsanitize=address,undefined
+    -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  target_link_options(chambernode_tests PRIVATE -fsanitize=address,undefined
+    -fno-sanitize-recover=all)
 endif()
 
 gtest_discover_tests(chambernode_tests)

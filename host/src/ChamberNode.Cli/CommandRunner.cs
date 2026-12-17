@@ -119,6 +119,10 @@ public static class CommandRunner
     public static string FormatError(Response r)
     {
         var code = (ErrorCode)r.Status;
+        if (code == ErrorCode.Busy)
+        {
+            return "error: device busy (another command is still running); retry";
+        }
         string name = Enum.IsDefined(code) ? code.ToString() : $"unknown(0x{r.Status:X2})";
         if (code == ErrorCode.DeviceError && r.Data.Length >= 1)
         {

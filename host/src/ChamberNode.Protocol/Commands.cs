@@ -24,4 +24,5 @@ public enum ErrorCode : byte
     BadLength = 2,
     InvalidArgument = 3,
     DeviceError = 4,
+    Busy = 5,
 }

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="296" viewBox="0 0 1400 296" font-family="Helvetica, Arial, sans-serif">
+<title>i2c_burst_read_400k: final transaction (write F7, repeated start, read 6 bytes, NACK, stop), 400 kHz</title>
+<rect width="1400" height="296" fill="#ffffff"/>
+<text x="20" y="26" font-size="17" font-weight="bold" fill="#111111">i2c_burst_read_400k: final transaction (write F7, repeated start, read 6 bytes, NACK, stop), 400 kHz</text>
+<text x="20" y="48" font-size="12" fill="#444444">Window starts 107276.100 µs into the capture; 217.000 µs shown (0.171 µs per pixel). This window is much shorter than the 100 kHz figure's, compare the time axes.</text>
+<g stroke="#e3e3e3" stroke-width="1">
+<line x1="110.0" y1="74" x2="110.0" y2="234"/>
+<line x1="227.1" y1="74" x2="227.1" y2="234"/>
+<line x1="344.1" y1="74" x2="344.1" y2="234"/>
+<line x1="461.2" y1="74" x2="461.2" y2="234"/>
+<line x1="578.2" y1="74" x2="578.2" y2="234"/>
+<line x1="695.3" y1="74" x2="695.3" y2="234"/>
+<line x1="812.3" y1="74" x2="812.3" y2="234"/>
+<line x1="929.4" y1="74" x2="929.4" y2="234"/>
+<line x1="1046.4" y1="74" x2="1046.4" y2="234"/>
+<line x1="1163.5" y1="74" x2="1163.5" y2="234"/>
+<line x1="1280.5" y1="74" x2="1280.5" y2="234"/>
+</g>
+<text x="100" y="101.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SDA</text>
+<line x1="110" y1="110.0" x2="1380" y2="110.0" stroke="#f0f0f0"/>
+<path d="M110.0 84.0 H116.1 V110.0 H123.4 V84.0 H167.4 V110.0 H182.0 V84.0 H211.3 V110.0 H255.3 V84.0 H313.9 V110.0 H328.6 V84.0 H372.6 V110.0 H387.2 V84.0 H401.9 V110.0 H409.2 V84.0 H453.1 V110.0 H467.9 V84.0 H497.1 V110.0 H511.7 V84.0 H526.4 V110.0 H541.2 V84.0 H541.2 V110.0 H555.8 V84.0 H585.1 V110.0 H599.7 V84.0 H599.7 V110.0 H614.3 V84.0 H643.6 V110.0 H658.4 V84.0 H658.4 V110.0 H691.7 V84.0 H706.4 V110.0 H721.0 V84.0 H721.0 V110.0 H735.7 V84.0 H735.7 V110.0 H750.3 V84.0 H750.3 V110.0 H765.1 V84.0 H794.3 V110.0 H829.3 V84.0 H829.3 V110.0 H843.9 V84.0 H843.9 V110.0 H858.6 V84.0 H858.6 V110.0 H873.2 V84.0 H873.2 V110.0 H887.9 V84.0 H887.9 V110.0 H902.6 V84.0 H902.6 V110.0 H917.3 V84.0 H917.3 V110.0 H931.9 V84.0 H931.9 V110.0 H966.8 V84.0 H1054.8 V110.0 H1069.5 V84.0 H1069.5 V110.0 H1089.7 V84.0 H1119.0 V110.0 H1133.7 V84.0 H1177.8 V110.0 H1192.4 V84.0 H1192.4 V110.0 H1207.0 V84.0 H1207.0 V110.0 H1242.4 V84.0 H1242.4 V110.0 H1257.0 V84.0 H1257.0 V110.0 H1271.7 V84.0 H1271.7 V110.0 H1286.3 V84.0 H1286.3 V110.0 H1301.0 V84.0 H1301.0 V110.0 H1315.7 V84.0 H1315.7 V110.0 H1330.3 V84.0 H1330.3 V110.0 H1345.0 V84.0 H1359.6 V110.0 H1374.3 V84.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="147.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SCL</text>
+<line x1="110" y1="156.0" x2="1380" y2="156.0" stroke="#f0f0f0"/>
+<path d="M110.0 130.0 H123.4 V156.0 H130.7 V130.0 H138.1 V156.0 H145.4 V130.0 H152.7 V156.0 H160.0 V130.0 H167.4 V156.0 H174.7 V130.0 H182.0 V156.0 H189.3 V130.0 H196.7 V156.0 H204.0 V130.0 H211.3 V156.0 H218.6 V130.0 H226.0 V156.0 H233.3 V130.0 H240.7 V156.0 H248.0 V130.0 H255.3 V156.0 H262.7 V130.0 H270.0 V156.0 H277.3 V130.0 H284.7 V156.0 H291.9 V130.0 H299.3 V156.0 H306.6 V130.0 H313.9 V156.0 H321.2 V130.0 H328.6 V156.0 H335.9 V130.0 H343.2 V156.0 H350.6 V130.0 H357.9 V156.0 H365.2 V130.0 H372.6 V156.0 H379.9 V130.0 H387.2 V156.0 H394.5 V130.0 H409.2 V156.0 H416.5 V130.0 H423.8 V156.0 H431.2 V130.0 H438.5 V156.0 H445.9 V130.0 H453.1 V156.0 H460.5 V130.0 H467.9 V156.0 H475.2 V130.0 H482.5 V156.0 H489.8 V130.0 H497.1 V156.0 H504.4 V130.0 H511.7 V156.0 H519.1 V130.0 H526.4 V156.0 H533.7 V130.0 H541.2 V156.0 H548.4 V130.0 H555.8 V156.0 H563.2 V130.0 H570.5 V156.0 H577.8 V130.0 H585.1 V156.0 H592.4 V130.0 H599.7 V156.0 H607.0 V130.0 H614.3 V156.0 H621.7 V130.0 H629.0 V156.0 H636.5 V130.0 H643.6 V156.0 H651.0 V130.0 H658.4 V156.0 H665.8 V130.0 H673.0 V156.0 H684.4 V130.0 H691.7 V156.0 H699.1 V130.0 H706.4 V156.0 H713.7 V130.0 H721.0 V156.0 H728.4 V130.0 H735.7 V156.0 H743.1 V130.0 H750.3 V156.0 H757.7 V130.0 H765.1 V156.0 H772.4 V130.0 H779.7 V156.0 H787.0 V130.0 H794.3 V156.0 H801.7 V130.0 H809.0 V156.0 H822.0 V130.0 H829.3 V156.0 H836.6 V130.0 H843.9 V156.0 H851.3 V130.0 H858.6 V156.0 H865.9 V130.0 H873.2 V156.0 H880.7 V130.0 H887.9 V156.0 H895.2 V130.0 H902.6 V156.0 H910.0 V130.0 H917.3 V156.0 H924.6 V130.0 H931.9 V156.0 H939.2 V130.0 H946.5 V156.0 H959.5 V130.0 H966.8 V156.0 H974.2 V130.0 H981.5 V156.0 H988.8 V130.0 H996.1 V156.0 H1003.5 V130.0 H1010.8 V156.0 H1018.2 V130.0 H1025.5 V156.0 H1032.8 V130.0 H1040.2 V156.0 H1047.6 V130.0 H1054.8 V156.0 H1062.1 V130.0 H1069.5 V156.0 H1076.8 V130.0 H1084.1 V156.0 H1097.1 V130.0 H1104.4 V156.0 H1111.7 V130.0 H1119.0 V156.0 H1126.4 V130.0 H1133.7 V156.0 H1141.1 V130.0 H1148.4 V156.0 H1155.8 V130.0 H1163.0 V156.0 H1170.4 V130.0 H1177.8 V156.0 H1185.1 V130.0 H1192.4 V156.0 H1199.7 V130.0 H1207.0 V156.0 H1214.3 V130.0 H1221.6 V156.0 H1235.1 V130.0 H1242.4 V156.0 H1249.7 V130.0 H1257.0 V156.0 H1264.4 V130.0 H1271.7 V156.0 H1279.0 V130.0 H1286.3 V156.0 H1293.8 V130.0 H1301.0 V156.0 H1308.3 V130.0 H1315.7 V156.0 H1323.1 V130.0 H1330.3 V156.0 H1337.7 V130.0 H1345.0 V156.0 H1352.3 V130.0 H1359.6 V156.0 H1367.0 V130.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="185.0" font-size="12" fill="#333333" text-anchor="end">I2C bytes</text>
+<rect x="130.5" y="169.0" width="101.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="181.8" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">76</text>
+<rect x="262.5" y="169.0" width="116.3" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="321.1" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data write: F7</text>
+<rect x="416.4" y="169.0" width="101.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="467.7" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">76</text>
+<rect x="548.4" y="169.0" width="115.8" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="606.7" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: 66</text>
+<rect x="684.1" y="169.0" width="116.3" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="742.8" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: 43</text>
+<rect x="822.0" y="169.0" width="116.1" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="880.5" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: 00</text>
+<rect x="959.5" y="169.0" width="116.1" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1018.0" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: 7E</text>
+<rect x="1097.0" y="169.0" width="115.8" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1155.4" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: DC</text>
+<rect x="1234.9" y="169.0" width="116.3" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1293.5" y="185.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">Data read: 00</text>
+<text x="100" y="215.0" font-size="12" fill="#333333" text-anchor="end">I2C events</text>
+<rect x="110.0" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="119.0" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">S</text>
+<rect x="238.0" y="199.0" width="4.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<rect x="246.1" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="255.1" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="378.1" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="387.1" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="399.2" y="199.0" width="4.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<rect x="524.1" y="199.0" width="4.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<rect x="532.2" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="541.2" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="663.9" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="672.9" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="799.8" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="808.8" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="937.3" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="946.3" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="1074.9" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="1083.9" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="1212.2" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="1221.2" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">A</text>
+<rect x="1350.5" y="199.0" width="17.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<text x="1359.5" y="215.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">N</text>
+<rect x="1371.6" y="199.0" width="4.0" height="24" rx="3" fill="#dff0e3" stroke="#4f9a64" stroke-width="1"/>
+<line x1="110" y1="234" x2="1380" y2="234" stroke="#555555"/>
+<line x1="110.0" y1="234" x2="110.0" y2="239" stroke="#555555"/>
+<text x="110.0" y="253" font-size="11" fill="#333333" text-anchor="middle">0</text>
+<line x1="227.1" y1="234" x2="227.1" y2="239" stroke="#555555"/>
+<text x="227.1" y="253" font-size="11" fill="#333333" text-anchor="middle">20</text>
+<line x1="344.1" y1="234" x2="344.1" y2="239" stroke="#555555"/>
+<text x="344.1" y="253" font-size="11" fill="#333333" text-anchor="middle">40</text>
+<line x1="461.2" y1="234" x2="461.2" y2="239" stroke="#555555"/>
+<text x="461.2" y="253" font-size="11" fill="#333333" text-anchor="middle">60</text>
+<line x1="578.2" y1="234" x2="578.2" y2="239" stroke="#555555"/>
+<text x="578.2" y="253" font-size="11" fill="#333333" text-anchor="middle">80</text>
+<line x1="695.3" y1="234" x2="695.3" y2="239" stroke="#555555"/>
+<text x="695.3" y="253" font-size="11" fill="#333333" text-anchor="middle">100</text>
+<line x1="812.3" y1="234" x2="812.3" y2="239" stroke="#555555"/>
+<text x="812.3" y="253" font-size="11" fill="#333333" text-anchor="middle">120</text>
+<line x1="929.4" y1="234" x2="929.4" y2="239" stroke="#555555"/>
+<text x="929.4" y="253" font-size="11" fill="#333333" text-anchor="middle">140</text>
+<line x1="1046.4" y1="234" x2="1046.4" y2="239" stroke="#555555"/>
+<text x="1046.4" y="253" font-size="11" fill="#333333" text-anchor="middle">160</text>
+<line x1="1163.5" y1="234" x2="1163.5" y2="239" stroke="#555555"/>
+<text x="1163.5" y="253" font-size="11" fill="#333333" text-anchor="middle">180</text>
+<line x1="1280.5" y1="234" x2="1280.5" y2="239" stroke="#555555"/>
+<text x="1280.5" y="253" font-size="11" fill="#333333" text-anchor="middle">200</text>
+<text x="745" y="270" font-size="12" fill="#333333" text-anchor="middle">time since window start (µs)</text>
+<text x="20" y="288" font-size="12" fill="#555555">simulated (Wokwi, wokwi-cli 0.29.1) - rendered from docs/captures/i2c_burst_read_400k.vcd by tools/render_capture.py</text>
+</svg>

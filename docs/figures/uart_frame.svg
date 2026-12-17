@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="220" viewBox="0 0 1400 220" font-family="Helvetica, Arial, sans-serif">
+<title>uart_frame: Ping request, 13 bytes at 115200 baud (boxes span the 8 data bits)</title>
+<rect width="1400" height="220" fill="#ffffff"/>
+<text x="20" y="26" font-size="17" font-weight="bold" fill="#111111">uart_frame: Ping request, 13 bytes at 115200 baud (boxes span the 8 data bits)</text>
+<text x="20" y="48" font-size="12" fill="#444444">Window starts 33330.000 µs into the capture; 1135.050 µs shown (0.894 µs per pixel).</text>
+<g stroke="#e3e3e3" stroke-width="1">
+<line x1="110.0" y1="74" x2="110.0" y2="158"/>
+<line x1="221.9" y1="74" x2="221.9" y2="158"/>
+<line x1="333.8" y1="74" x2="333.8" y2="158"/>
+<line x1="445.7" y1="74" x2="445.7" y2="158"/>
+<line x1="557.6" y1="74" x2="557.6" y2="158"/>
+<line x1="669.4" y1="74" x2="669.4" y2="158"/>
+<line x1="781.3" y1="74" x2="781.3" y2="158"/>
+<line x1="893.2" y1="74" x2="893.2" y2="158"/>
+<line x1="1005.1" y1="74" x2="1005.1" y2="158"/>
+<line x1="1117.0" y1="74" x2="1117.0" y2="158"/>
+<line x1="1228.9" y1="74" x2="1228.9" y2="158"/>
+<line x1="1340.8" y1="74" x2="1340.8" y2="158"/>
+</g>
+<text x="100" y="101.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">RX</text>
+<line x1="110" y1="110.0" x2="1380" y2="110.0" stroke="#f0f0f0"/>
+<path d="M110.0 84.0 H113.7 V110.0 H142.9 V84.0 H152.6 V110.0 H201.2 V84.0 H210.9 V110.0 H259.4 V84.0 H269.1 V110.0 H298.3 V84.0 H308.0 V110.0 H317.7 V84.0 H327.4 V110.0 H395.4 V84.0 H405.1 V110.0 H414.8 V84.0 H424.5 V110.0 H434.2 V84.0 H444.0 V110.0 H492.5 V84.0 H502.2 V110.0 H541.1 V84.0 H550.8 V110.0 H589.6 V84.0 H599.3 V110.0 H638.2 V84.0 H647.9 V110.0 H657.6 V84.0 H677.0 V110.0 H686.7 V84.0 H696.5 V110.0 H706.2 V84.0 H715.9 V110.0 H725.6 V84.0 H735.3 V110.0 H754.7 V84.0 H774.1 V110.0 H783.9 V84.0 H793.6 V110.0 H822.7 V84.0 H842.1 V110.0 H851.9 V84.0 H871.3 V110.0 H881.0 V84.0 H890.7 V110.0 H919.9 V84.0 H939.3 V110.0 H949.0 V84.0 H968.4 V110.0 H978.1 V84.0 H987.8 V110.0 H997.5 V84.0 H1036.4 V110.0 H1046.1 V84.0 H1065.5 V110.0 H1075.3 V84.0 H1084.9 V110.0 H1104.4 V84.0 H1114.1 V110.0 H1123.8 V84.0 H1143.2 V110.0 H1162.6 V84.0 H1182.1 V110.0 H1201.5 V84.0 H1220.9 V110.0 H1230.6 V84.0 H1250.0 V110.0 H1259.7 V84.0 H1279.2 V110.0 H1366.6 V84.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="139.0" font-size="12" fill="#333333" text-anchor="end">RX bytes</text>
+<rect x="123.4" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="162.3" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">04</text>
+<rect x="220.5" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="259.4" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">10</text>
+<rect x="317.7" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="356.5" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">01</text>
+<rect x="414.8" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="453.6" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">05</text>
+<rect x="512.0" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="550.8" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">08</text>
+<rect x="609.0" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="647.9" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">68</text>
+<rect x="706.1" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="745.0" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">65</text>
+<rect x="803.3" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="842.2" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">6C</text>
+<rect x="900.4" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="939.2" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">6C</text>
+<rect x="997.6" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1036.4" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">6F</text>
+<rect x="1094.6" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1133.5" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">9A</text>
+<rect x="1191.8" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1230.7" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">B6</text>
+<rect x="1288.9" y="123.0" width="76.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1327.7" y="139.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">00</text>
+<line x1="110" y1="158" x2="1380" y2="158" stroke="#555555"/>
+<line x1="110.0" y1="158" x2="110.0" y2="163" stroke="#555555"/>
+<text x="110.0" y="177" font-size="11" fill="#333333" text-anchor="middle">0</text>
+<line x1="221.9" y1="158" x2="221.9" y2="163" stroke="#555555"/>
+<text x="221.9" y="177" font-size="11" fill="#333333" text-anchor="middle">100</text>
+<line x1="333.8" y1="158" x2="333.8" y2="163" stroke="#555555"/>
+<text x="333.8" y="177" font-size="11" fill="#333333" text-anchor="middle">200</text>
+<line x1="445.7" y1="158" x2="445.7" y2="163" stroke="#555555"/>
+<text x="445.7" y="177" font-size="11" fill="#333333" text-anchor="middle">300</text>
+<line x1="557.6" y1="158" x2="557.6" y2="163" stroke="#555555"/>
+<text x="557.6" y="177" font-size="11" fill="#333333" text-anchor="middle">400</text>
+<line x1="669.4" y1="158" x2="669.4" y2="163" stroke="#555555"/>
+<text x="669.4" y="177" font-size="11" fill="#333333" text-anchor="middle">500</text>
+<line x1="781.3" y1="158" x2="781.3" y2="163" stroke="#555555"/>
+<text x="781.3" y="177" font-size="11" fill="#333333" text-anchor="middle">600</text>
+<line x1="893.2" y1="158" x2="893.2" y2="163" stroke="#555555"/>
+<text x="893.2" y="177" font-size="11" fill="#333333" text-anchor="middle">700</text>
+<line x1="1005.1" y1="158" x2="1005.1" y2="163" stroke="#555555"/>
+<text x="1005.1" y="177" font-size="11" fill="#333333" text-anchor="middle">800</text>
+<line x1="1117.0" y1="158" x2="1117.0" y2="163" stroke="#555555"/>
+<text x="1117.0" y="177" font-size="11" fill="#333333" text-anchor="middle">900</text>
+<line x1="1228.9" y1="158" x2="1228.9" y2="163" stroke="#555555"/>
+<text x="1228.9" y="177" font-size="11" fill="#333333" text-anchor="middle">1000</text>
+<line x1="1340.8" y1="158" x2="1340.8" y2="163" stroke="#555555"/>
+<text x="1340.8" y="177" font-size="11" fill="#333333" text-anchor="middle">1100</text>
+<text x="745" y="194" font-size="12" fill="#333333" text-anchor="middle">time since window start (µs)</text>
+<text x="20" y="212" font-size="12" fill="#555555">simulated (Wokwi, wokwi-cli 0.29.1) - rendered from docs/captures/uart_frame.vcd by tools/render_capture.py</text>
+</svg>

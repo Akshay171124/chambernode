@@ -186,3 +186,59 @@ TEST(Phase1Services, FailedRecoverIsReportedAndStillForcesReinit) {
 }
 
 }  // namespace
+
+namespace {
+
+TEST(Phase1ServicesAdapter, SubmitRunsJobsAndTakeResultReturnsThem) {
+  Rig r;
+  cn::JobResult res{};
+  EXPECT_FALSE(r.services.takeResult(res));
+
+  ASSERT_TRUE(r.services.submit({cn::JobKind::ReadFlashId, 3, 0}));
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.token, 3);
+  EXPECT_EQ(res.status, Status::Ok);
+  EXPECT_EQ(res.len, 3);
+  EXPECT_EQ((std::array<uint8_t, 3>{res.data[0], res.data[1], res.data[2]}),
+            (std::array<uint8_t, 3>{0xEF, 0x40, 0x16}));
+  EXPECT_FALSE(r.services.takeResult(res));  // taken once
+
+  ASSERT_TRUE(r.services.submit({cn::JobKind::FlashSelfTest, 4, 0}));
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.status, Status::Ok);
+  EXPECT_EQ(res.len, 0);
+
+  ASSERT_TRUE(r.services.submit({cn::JobKind::SetI2cSpeed, 5, 400000}));
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.status, Status::Ok);
+  EXPECT_EQ(r.i2c.frequencyHz(), 400000u);
+
+  r.i2c.pulses = 5;
+  ASSERT_TRUE(r.services.submit({cn::JobKind::I2cRecover, 6, 0}));
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.status, Status::Ok);
+  EXPECT_EQ(res.len, 1);
+  EXPECT_EQ(res.data[0], 5);
+}
+
+TEST(Phase1ServicesAdapter, SubmitRefusedWhileResultUncollected) {
+  Rig r;
+  ASSERT_TRUE(r.services.submit({cn::JobKind::ReadFlashId, 1, 0}));
+  EXPECT_FALSE(r.services.submit({cn::JobKind::ReadFlashId, 2, 0}));
+  cn::JobResult res{};
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.token, 1);
+  EXPECT_TRUE(r.services.submit({cn::JobKind::ReadFlashId, 2, 0}));
+}
+
+TEST(Phase1ServicesAdapter, FailedJobCarriesStatus) {
+  Rig r;
+  r.i2c.pulses = 9;
+  r.i2c.result = Status::BusError;
+  ASSERT_TRUE(r.services.submit({cn::JobKind::I2cRecover, 1, 0}));
+  cn::JobResult res{};
+  ASSERT_TRUE(r.services.takeResult(res));
+  EXPECT_EQ(res.status, Status::BusError);
+}
+
+}  // namespace

@@ -88,6 +88,12 @@ void serveFrames() {
     const size_t len =
         dispatcher.handle(parser.frame(), parser.frameCrc(), cn::MutableByteSpan(txFrame));
     if (len != 0) serial.write(cn::ByteSpan(txFrame.data(), len));
+    // Interim: the services run a job inside handle(), so its result is ready now.
+    cn::JobResult done;
+    if (services.takeResult(done)) {
+      const size_t doneLen = dispatcher.complete(done, cn::MutableByteSpan(txFrame));
+      if (doneLen != 0) serial.write(cn::ByteSpan(txFrame.data(), doneLen));
+    }
   }
 }
 

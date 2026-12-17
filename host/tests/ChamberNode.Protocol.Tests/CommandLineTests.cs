@@ -96,6 +96,27 @@ public class CommandLineTests
     }
 
     [Fact]
+    public async Task BusyIsReportedAndExitsOne()
+    {
+        // The shared busy_response vector: decode the wire frame as the host would.
+        object[] row = VectorFiles.Frames().Single(r => (string)r[0] == "busy_response");
+        byte[] wire = VectorFiles.Hex((string)row[4]);
+        Assert.True(Cobs.TryDecode(wire.AsSpan(0, wire.Length - 1), out byte[] decoded));
+        Assert.Equal(FrameError.Ok, FrameCodec.TryDecode(decoded, out Frame? frame));
+        var response = new Response(frame!.Seq, frame.Cmd, frame.Payload[0], frame.Payload[1..], 1);
+        Assert.Equal("error: device busy (another command is still running); retry", CommandRunner.FormatError(response));
+
+        var link = new ScriptedLink(_ => [(byte)ErrorCode.Busy]);
+        var transport = new Transport(link, new TransportOptions(TimeSpan.FromSeconds(2), 3, 0));
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        int code = await CommandRunner.RunAsync([new ReadFlashIdCommand()], transport, stdout, stderr, CancellationToken.None);
+        Assert.Equal(1, code);
+        Assert.Equal("error: device busy (another command is still running); retry" + Environment.NewLine, stderr.ToString());
+        Assert.Equal("", stdout.ToString());
+    }
+
+    [Fact]
     public async Task Runner_ChainStopsAtFirstNackAndReturnsOne()
     {
         var link = new ScriptedLink(f => f.Cmd == Commands.SetI2cSpeed ? [(byte)ErrorCode.InvalidArgument] : [0, .. f.Payload]);

@@ -41,6 +41,13 @@
       "cmd": 130,
       "payload_hex": "00cc090000412d890160",
       "wire_hex": "0407820a0103cc090108412d89016097b800"
+    },
+    {
+      "name": "busy_response",
+      "seq": 8,
+      "cmd": 131,
+      "payload_hex": "05",
+      "wire_hex": "040883010405503200"
     }
   ]
 }

@@ -219,7 +219,7 @@ public class FrameParserTests
     public void SharedFrameVectorsParseFromWire()
     {
         var cases = VectorFiles.Frames().ToList();
-        Assert.Equal(6, cases.Count);  // an empty or truncated vector file must fail, not pass vacuously
+        Assert.Equal(7, cases.Count);  // an empty or truncated vector file must fail, not pass vacuously
         foreach (object[] c in cases)
         {
             var p = new FrameParser();

@@ -1,8 +1,8 @@
 DOTNET ?= $(shell command -v dotnet 2>/dev/null || echo $(HOME)/.dotnet/dotnet)
 
-.PHONY: test test-cpp test-dotnet chips firmware
+.PHONY: test test-cpp test-dotnet test-tools chips firmware cli sim sim-smoke captures check-captures
 
-test: test-cpp test-dotnet
+test: test-cpp test-dotnet test-tools
 
 test-cpp:
 	cmake -S tests -B build/tests -G Ninja
@@ -12,7 +12,10 @@ test-cpp:
 test-dotnet:
 	$(DOTNET) test host/ChamberNode.sln
 
-WOKWI ?= $(HOME)/bin/wokwi-cli
+test-tools:
+	PYTHONDONTWRITEBYTECODE=1 python3 -I -m unittest discover -s tools/tests -t tools
+
+WOKWI ?= $(shell command -v wokwi-cli 2>/dev/null || echo $(HOME)/bin/wokwi-cli)
 
 chips:
 	mkdir -p build/chips
@@ -33,3 +36,21 @@ export PICO_SDK_PATH PICO_TOOLCHAIN_PATH PICOTOOL_FETCH_FROM_GIT_PATH
 
 firmware:
 	cmake -S firmware -B build/firmware -G Ninja -DPICO_BOARD=pico -DCMAKE_BUILD_TYPE=Release && cmake --build build/firmware
+
+# Simulation. These need WOKWI_CLI_TOKEN (tools/sim_run.sh sources ~/.config/wokwi/env)
+# and the built firmware and chips. check-captures needs neither.
+cli:
+	$(DOTNET) build host/src/ChamberNode.Cli -c Release --nologo -v quiet
+
+# Interactive example: make sim ARGS="ping hello"
+sim: cli
+	tools/sim_run.sh -- $(ARGS)
+
+sim-smoke: cli
+	tools/sim_smoke.sh
+
+captures: cli
+	tools/capture.sh
+
+check-captures:
+	tools/check_captures.sh

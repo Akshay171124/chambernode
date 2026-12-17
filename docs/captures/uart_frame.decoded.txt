@@ -1,0 +1,13 @@
+uart-1: 04
+uart-1: 10
+uart-1: 01
+uart-1: 05
+uart-1: 08
+uart-1: 68
+uart-1: 65
+uart-1: 6C
+uart-1: 6C
+uart-1: 6F
+uart-1: 9A
+uart-1: B6
+uart-1: 00

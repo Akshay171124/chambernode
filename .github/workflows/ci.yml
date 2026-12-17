@@ -71,3 +71,56 @@ jobs:
             build/firmware/chambernode_fw.uf2
             build/firmware/chambernode_fw.elf
           if-no-files-found: error
+
+  captures-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install sigrok-cli
+        run: sudo apt-get update && sudo apt-get install -y sigrok-cli
+      - name: Tool tests and committed captures
+        run: make test-tools check-captures
+
+  # Runs the real firmware in the Wokwi simulator. Needs the WOKWI_CLI_TOKEN
+  # secret; without it the run steps are skipped with a notice.
+  sim:
+    runs-on: ubuntu-24.04
+    needs: firmware-build
+    # The token is scoped to the two shell steps that need it (the gate and
+    # wokwi-cli); the third-party actions below never see it.
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for the Wokwi token
+        id: token
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: |
+          if [ -n "$WOKWI_CLI_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::WOKWI_CLI_TOKEN is not set; skipping the simulation smoke test."
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          name: firmware
+          path: build/firmware
+      - uses: actions/setup-dotnet@v4
+        if: steps.token.outputs.present == 'true'
+        with:
+          dotnet-version: 10.0.x
+      - name: Install wokwi-cli 0.29.1
+        if: steps.token.outputs.present == 'true'
+        run: |
+          curl -L https://wokwi.com/ci/install.sh | sh -s -- 0.29.1
+          echo "$HOME/.wokwi/bin" >> "$GITHUB_PATH"
+          "$HOME/.wokwi/bin/wokwi-cli" --version
+      - name: Compile chips
+        if: steps.token.outputs.present == 'true'
+        run: make chips
+      - name: Simulation smoke test
+        if: steps.token.outputs.present == 'true'
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+        run: make sim-smoke

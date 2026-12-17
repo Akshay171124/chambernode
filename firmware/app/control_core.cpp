@@ -4,16 +4,17 @@ namespace cn {
 
 void ControlCore::tick(uint32_t nowMs) {
   ++ticks_;
+  lastNowMs_ = nowMs;
   SensorReading r;
   if (mailbox_.peek(r) && r.status == Status::Ok) {
-    ageMs_ = nowMs - r.takenAtMs;
+    lastOkTakenAtMs_ = r.takenAtMs;
     haveAge_ = true;
   }
 }
 
 bool ControlCore::lastAgeMs(uint32_t& out) const {
   if (!haveAge_) return false;
-  out = ageMs_;
+  out = lastNowMs_ - lastOkTakenAtMs_;
   return true;
 }
 

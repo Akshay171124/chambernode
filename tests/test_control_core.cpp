@@ -45,3 +45,17 @@ TEST(ControlCore, CountsTicks) {
   core.tick(20);
   EXPECT_EQ(core.ticks(), 3u);
 }
+
+TEST(ControlCore, AgeKeepsGrowingAfterFailedReading) {
+  FakeMailbox<SensorReading> mb;
+  mb.set(reading(Status::Ok, 1000));
+  cn::ControlCore core(mb);
+  core.tick(1100);
+  uint32_t age = 0;
+  ASSERT_TRUE(core.lastAgeMs(age));
+  EXPECT_EQ(age, 100u);
+  mb.set(reading(Status::Nack, 1200));
+  core.tick(60000);
+  ASSERT_TRUE(core.lastAgeMs(age));
+  EXPECT_EQ(age, 59000u);
+}

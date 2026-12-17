@@ -87,6 +87,45 @@ TEST(SensorCore, ReportsVariant) {
   EXPECT_EQ(r.mailbox.posted[0].sample.variant, 0x58);
 }
 
+TEST(SensorCore, FailedReadOfHealthySensorMarksStaleAndReinits) {
+  Rig r;
+  r.core.sample(0);
+  ASSERT_EQ(r.chipIdReads(), 1u);
+
+  // Read NACKs while the driver still believes it is initialised, so only the
+  // stale mark can force the next init.
+  r.unplug();
+  r.core.sample(100);
+  ASSERT_EQ(r.mailbox.posted.back().status, Status::Nack);
+  EXPECT_EQ(r.mailbox.posted.back().takenAtMs, 100u);
+
+  bme280_model_init(&r.sensorDev.model(), 0x60);
+  r.core.sample(200);
+  EXPECT_EQ(r.mailbox.posted.back().status, Status::Ok);
+  EXPECT_EQ(r.chipIdReads(), 2u);
+}
+
+TEST(SensorCore, FullSinksAreCountedAndCoreKeepsWorking) {
+  Rig r;
+  EXPECT_EQ(r.core.droppedPosts(), 0u);
+  r.mailbox.accept = false;
+  r.comms.accept = false;
+
+  r.core.sample(1);
+  EXPECT_EQ(r.core.droppedPosts(), 1u);
+  r.core.handle({JobKind::SetI2cSpeed, 3, 400000});
+  EXPECT_EQ(r.core.droppedPosts(), 2u);
+  EXPECT_EQ(r.i2c.frequencyHz(), 400000u);  // the job still ran
+  r.core.initSensor();
+  EXPECT_EQ(r.core.droppedPosts(), 3u);
+
+  r.mailbox.accept = true;
+  r.core.sample(2);
+  EXPECT_EQ(r.core.droppedPosts(), 3u);  // accepted posts are not counted
+  ASSERT_EQ(r.mailbox.posted.size(), 1u);
+  EXPECT_EQ(r.mailbox.posted[0].status, Status::Ok);
+}
+
 TEST(SensorCore, FailedReadPublishesFailureStatus) {
   Rig r;
   r.unplug();  // device absent: the lazy init's address phase is NACKed

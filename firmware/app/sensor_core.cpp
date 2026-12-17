@@ -10,12 +10,12 @@ void SensorCore::checkBus() {
 
   uint8_t pulses = 0;
   const Status st = bus_.recover(pulses);
-  (void)comms_.post(CommsMessage::fromLog(i2cRecoveryLine(st, pulses)));
+  count(comms_.post(CommsMessage::fromLog(i2cRecoveryLine(st, pulses))));
 }
 
 void SensorCore::initSensor() {
   const Status st = bme_.init();
-  (void)comms_.post(CommsMessage::fromLog(sensorInitLine(st, static_cast<uint8_t>(bme_.variant()))));
+  count(comms_.post(CommsMessage::fromLog(sensorInitLine(st, static_cast<uint8_t>(bme_.variant())))));
 }
 
 Status SensorCore::readSensor(SensorSample& out) {
@@ -43,7 +43,9 @@ void SensorCore::sample(uint32_t nowMs) {
   SensorReading reading;
   reading.status = readSensor(reading.sample);
   reading.takenAtMs = nowMs;
-  (void)mailbox_.post(reading);
+  // The real mailbox overwrites (xQueueOverwrite), so post() cannot fail
+  // there; a port that can fail is counted like the comms posts.
+  count(mailbox_.post(reading));
 }
 
 void SensorCore::handle(const Job& job) {
@@ -66,7 +68,7 @@ void SensorCore::handle(const Job& job) {
       r.status = Status::InvalidArg;  // not this owner's job: a routing bug
       break;
   }
-  (void)comms_.post(CommsMessage::fromResult(r));
+  count(comms_.post(CommsMessage::fromResult(r)));
 }
 
 }  // namespace cn

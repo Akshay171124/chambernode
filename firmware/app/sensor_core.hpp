@@ -36,7 +36,15 @@ class SensorCore {
   // SetI2cSpeed / I2cRecover; any other kind replies InvalidArg.
   void handle(const Job& job);
 
+ // Posts that were refused (sink full). A refused job result reaches the
+  // host as a dispatcher Timeout, and a refused log line is lost; this
+  // counter is the only trace of either.
+  uint32_t droppedPosts() const { return droppedPosts_; }
+
  private:
+  void count(bool posted) {
+    if (!posted) ++droppedPosts_;
+  }
   Status readSensor(SensorSample& out);
 
   Bme280& bme_;
@@ -47,6 +55,7 @@ class SensorCore {
   Sink<SensorReading>& mailbox_;
   Sink<CommsMessage>& comms_;
   bool stale_ = false;
+  uint32_t droppedPosts_ = 0;
 };
 
 }  // namespace cn

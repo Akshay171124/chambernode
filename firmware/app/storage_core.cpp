@@ -19,7 +19,7 @@ std::array<uint8_t, kSelfTestLen> selfTestPattern() {
 
 void StorageCore::boot() {
   const Status st = flash_.init();
-  (void)comms_.post(CommsMessage::fromLog(flashInitLine(st, flash_.jedecId())));
+  count(comms_.post(CommsMessage::fromLog(flashInitLine(st, flash_.jedecId()))));
 }
 
 Status StorageCore::selfTest() {
@@ -53,7 +53,7 @@ void StorageCore::handle(const Job& job) {
       r.status = Status::InvalidArg;  // not this owner's job: a routing bug
       break;
   }
-  (void)comms_.post(CommsMessage::fromResult(r));
+  count(comms_.post(CommsMessage::fromResult(r)));
 }
 
 }  // namespace cn

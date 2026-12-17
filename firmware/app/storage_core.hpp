@@ -28,11 +28,20 @@ class StorageCore {
   // ReadFlashId / FlashSelfTest; any other kind replies InvalidArg.
   void handle(const Job& job);
 
+ // Posts that were refused (sink full). A refused job result reaches the
+  // host as a dispatcher Timeout, and a refused log line is lost; this
+  // counter is the only trace of either.
+  uint32_t droppedPosts() const { return droppedPosts_; }
+
  private:
+  void count(bool posted) {
+    if (!posted) ++droppedPosts_;
+  }
   Status selfTest();
 
   W25qFlash& flash_;
   Sink<CommsMessage>& comms_;
+  uint32_t droppedPosts_ = 0;
 };
 
 }  // namespace cn

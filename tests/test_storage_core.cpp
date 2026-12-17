@@ -16,7 +16,9 @@ using cn::JobKind;
 using cn::Status;
 
 // Flips one bit of every byte returned by a Read Data (0x03) command, so a
-// program that landed correctly still fails its read-back compare.
+// program that landed correctly still fails its read-back compare. This
+// depends on W25qFlash using command 0x03 for its read-back (not Fast Read
+// 0x0B); if the driver changes, the test fails loudly rather than passing.
 class CorruptingReadDevice : public FakeSpiDevice {
  public:
   explicit CorruptingReadDevice(FakeSpiDevice& inner) : inner_(inner) {}
@@ -130,6 +132,23 @@ TEST(StorageCore, SelfTestJobOkAndVerifyFailure) {
   ASSERT_EQ(comms.posted.size(), 1u);
   EXPECT_EQ(comms.posted[0].result.token, 2);
   EXPECT_EQ(comms.posted[0].result.status, Status::VerifyFailed);
+}
+
+TEST(StorageCore, FullSinkIsCountedAndCoreKeepsWorking) {
+  Rig r;
+  r.comms.accept = false;
+  EXPECT_EQ(r.core.droppedPosts(), 0u);
+  r.core.boot();
+  EXPECT_EQ(r.core.droppedPosts(), 1u);
+  r.core.handle({JobKind::FlashSelfTest, 1, 0});
+  EXPECT_EQ(r.core.droppedPosts(), 2u);
+  EXPECT_EQ(r.flashDev.memory()[cn::kSelfTestAddr], 3);  // the job still ran
+
+  r.comms.accept = true;
+  r.core.handle({JobKind::ReadFlashId, 2, 0});
+  EXPECT_EQ(r.core.droppedPosts(), 2u);
+  ASSERT_EQ(r.comms.posted.size(), 1u);
+  EXPECT_EQ(r.comms.posted[0].result.status, Status::Ok);
 }
 
 TEST(StorageCore, BootLogsFlashInit) {

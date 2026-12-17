@@ -97,6 +97,14 @@ jobs:
       # what is committed.
       - name: Committed decodes are up to date
         run: git diff --exit-code docs/captures
+      # The SVG figures are a pure function of the captures and sim/diagram.json.
+      - name: Regenerate figures
+        run: make figures
+      - name: Committed figures are up to date
+        run: |
+          git status --short docs/figures
+          git diff --exit-code docs/figures
+          test -z "$(git ls-files --others --exclude-standard docs/figures)"
 
   # Runs the real firmware in the Wokwi simulator. Needs the WOKWI_CLI_TOKEN
   # secret; without it the run steps are skipped with a notice.

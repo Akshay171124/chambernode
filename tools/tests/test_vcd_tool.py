@@ -351,5 +351,21 @@ class WokwiShape(Base):
                          (0, "5\n"))
 
 
+class ParseSignals(unittest.TestCase):
+    def test_extra_channel_and_timescale(self):
+        text = make_vcd("#10\n0!\n#20\n1$\n", timescale="10 ns",
+                        extra_vars="$var wire 1 $ CS $end\n")
+        with tempfile.NamedTemporaryFile("w", suffix=".vcd", delete=False) as f:
+            f.write(text)
+        try:
+            scale, events = vcd_tool.parse_signals(f.name, ("SCL", "SDA", "CS"))
+            self.assertAlmostEqual(scale, 1e-8)
+            self.assertIn((200e-9, "CS", "1"), [(round(t, 12), n, v) for t, n, v in events])
+            with self.assertRaises(vcd_tool.VcdError):
+                vcd_tool.parse_signals(f.name, ("SCL", "NOPE"))
+        finally:
+            os.unlink(f.name)
+
+
 if __name__ == "__main__":
     unittest.main()

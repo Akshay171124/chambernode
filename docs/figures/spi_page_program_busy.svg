@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="358" viewBox="0 0 1400 358" font-family="Helvetica, Arial, sans-serif">
+<title>spi_page_program_busy: write enable (06), status read (05 00), then page program 02 + address 3F F0 E0 + data</title>
+<rect width="1400" height="358" fill="#ffffff"/>
+<text x="20" y="26" font-size="17" font-weight="bold" fill="#111111">spi_page_program_busy: write enable (06), status read (05 00), then page program 02 + address 3F F0 E0 + data</text>
+<text x="20" y="48" font-size="12" fill="#444444">Window starts 79547.776 µs into the capture; 54.774 µs shown (0.043 µs per pixel).</text>
+<g stroke="#e3e3e3" stroke-width="1">
+<line x1="110.0" y1="74" x2="110.0" y2="296"/>
+<line x1="225.9" y1="74" x2="225.9" y2="296"/>
+<line x1="341.9" y1="74" x2="341.9" y2="296"/>
+<line x1="457.8" y1="74" x2="457.8" y2="296"/>
+<line x1="573.7" y1="74" x2="573.7" y2="296"/>
+<line x1="689.7" y1="74" x2="689.7" y2="296"/>
+<line x1="805.6" y1="74" x2="805.6" y2="296"/>
+<line x1="921.5" y1="74" x2="921.5" y2="296"/>
+<line x1="1037.4" y1="74" x2="1037.4" y2="296"/>
+<line x1="1153.4" y1="74" x2="1153.4" y2="296"/>
+<line x1="1269.3" y1="74" x2="1269.3" y2="296"/>
+</g>
+<text x="100" y="101.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">CS</text>
+<line x1="110" y1="110.0" x2="1380" y2="110.0" stroke="#f0f0f0"/>
+<path d="M110.0 84.0 H179.6 V110.0 H297.5 V84.0 H305.5 V110.0 H524.2 V84.0 H532.2 V110.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="147.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SCK</text>
+<line x1="110" y1="156.0" x2="1380" y2="156.0" stroke="#f0f0f0"/>
+<path d="M110.0 156.0 H191.4 V130.0 H197.6 V156.0 H203.3 V130.0 H209.2 V156.0 H214.6 V130.0 H220.9 V156.0 H226.3 V130.0 H232.6 V156.0 H237.8 V130.0 H244.3 V156.0 H249.5 V130.0 H255.2 V156.0 H261.2 V130.0 H266.9 V156.0 H272.9 V130.0 H278.6 V156.0 H325.5 V130.0 H331.5 V156.0 H337.8 V130.0 H343.0 V156.0 H348.7 V130.0 H354.7 V156.0 H360.4 V130.0 H366.3 V156.0 H372.1 V130.0 H378.0 V156.0 H383.8 V130.0 H389.7 V156.0 H395.1 V130.0 H401.4 V156.0 H406.8 V130.0 H413.1 V156.0 H418.3 V130.0 H424.2 V156.0 H430.0 V130.0 H435.9 V156.0 H441.7 V130.0 H447.6 V156.0 H453.3 V130.0 H459.3 V156.0 H464.7 V130.0 H471.0 V156.0 H476.3 V130.0 H482.6 V156.0 H487.8 V130.0 H494.3 V156.0 H499.5 V130.0 H505.3 V156.0 H545.0 V130.0 H551.1 V156.0 H556.7 V130.0 H562.4 V156.0 H568.3 V130.0 H574.1 V156.0 H580.0 V130.0 H585.8 V156.0 H591.7 V130.0 H597.5 V156.0 H603.4 V130.0 H608.8 V156.0 H615.1 V130.0 H620.5 V156.0 H626.8 V130.0 H632.0 V156.0 H637.7 V130.0 H643.7 V156.0 H649.4 V130.0 H655.3 V156.0 H661.1 V130.0 H667.0 V156.0 H672.8 V130.0 H678.7 V156.0 H684.1 V130.0 H690.4 V156.0 H695.8 V130.0 H702.1 V156.0 H707.3 V130.0 H713.8 V156.0 H719.0 V130.0 H724.7 V156.0 H730.6 V130.0 H736.4 V156.0 H742.3 V130.0 H748.1 V156.0 H754.0 V130.0 H759.8 V156.0 H765.7 V130.0 H771.1 V156.0 H777.4 V130.0 H782.8 V156.0 H789.1 V130.0 H794.3 V156.0 H800.0 V130.0 H806.0 V156.0 H811.7 V130.0 H817.6 V156.0 H823.4 V130.0 H829.3 V156.0 H835.1 V130.0 H841.0 V156.0 H846.4 V130.0 H852.7 V156.0 H858.1 V130.0 H864.4 V156.0 H869.6 V130.0 H876.1 V156.0 H881.3 V130.0 H887.0 V156.0 H893.0 V130.0 H898.7 V156.0 H904.6 V130.0 H910.4 V156.0 H939.5 V130.0 H945.6 V156.0 H951.2 V130.0 H957.5 V156.0 H962.7 V130.0 H968.8 V156.0 H974.8 V130.0 H980.1 V156.0 H986.4 V130.0 H991.8 V156.0 H998.1 V130.0 H1003.3 V156.0 H1009.1 V130.0 H1015.0 V156.0 H1020.8 V130.0 H1026.7 V156.0 H1032.4 V130.0 H1038.2 V156.0 H1044.1 V130.0 H1049.9 V156.0 H1055.8 V130.0 H1061.6 V156.0 H1067.5 V130.0 H1072.9 V156.0 H1079.2 V130.0 H1084.6 V156.0 H1090.9 V130.0 H1096.1 V156.0 H1101.8 V130.0 H1107.7 V156.0 H1113.5 V130.0 H1119.4 V156.0 H1125.2 V130.0 H1130.9 V156.0 H1136.9 V130.0 H1142.6 V156.0 H1148.6 V130.0 H1154.3 V156.0 H1160.2 V130.0 H1165.6 V156.0 H1171.9 V130.0 H1177.3 V156.0 H1183.6 V130.0 H1188.8 V156.0 H1194.6 V130.0 H1200.5 V156.0 H1206.2 V130.0 H1212.2 V156.0 H1217.9 V130.0 H1223.7 V156.0 H1229.6 V130.0 H1235.4 V156.0 H1241.3 V130.0 H1247.1 V156.0 H1253.0 V130.0 H1258.4 V156.0 H1264.7 V130.0 H1270.1 V156.0 H1276.4 V130.0 H1281.6 V156.0 H1287.3 V130.0 H1293.2 V156.0 H1299.0 V130.0 H1304.9 V156.0 H1310.7 V130.0 H1316.4 V156.0 H1322.4 V130.0 H1328.1 V156.0 H1334.0 V130.0 H1339.8 V156.0 H1345.7 V130.0 H1351.1 V156.0 H1357.4 V130.0 H1362.8 V156.0 H1369.1 V130.0 H1374.3 V156.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="193.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">MOSI</text>
+<line x1="110" y1="202.0" x2="1380" y2="202.0" stroke="#f0f0f0"/>
+<path d="M110.0 202.0 H249.5 V176.0 H272.9 V202.0 H383.8 V176.0 H395.1 V202.0 H406.8 V176.0 H418.3 V202.0 H615.1 V176.0 H626.8 V202.0 H661.1 V176.0 H777.4 V202.0 H823.4 V176.0 H858.1 V202.0 H1009.1 V176.0 H1032.4 V202.0 H1079.2 V176.0 H1090.9 V202.0 H1101.8 V176.0 H1113.5 V202.0 H1160.2 V176.0 H1171.9 V202.0 H1206.2 V176.0 H1217.9 V202.0 H1253.0 V176.0 H1276.4 V202.0 H1345.7 V176.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="239.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">MISO</text>
+<line x1="110" y1="248.0" x2="1380" y2="248.0" stroke="#f0f0f0"/>
+<path d="M110.0 248.0 H179.6 V222.0 H297.5 V248.0 H305.5 V222.0 H413.1 V248.0 H482.6 V222.0 H494.3 V248.0 H532.2 V222.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="277.0" font-size="12" fill="#333333" text-anchor="end">MOSI bytes</text>
+<rect x="190.5" y="261.0" width="94.1" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="238.1" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">06</text>
+<rect x="325.0" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="371.4" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">05</text>
+<rect x="417.8" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="464.1" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">00</text>
+<rect x="544.1" y="261.0" width="92.9" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="591.1" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">02</text>
+<rect x="636.9" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="683.3" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">3F</text>
+<rect x="729.6" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="776.0" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">F0</text>
+<rect x="822.4" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="868.7" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">E0</text>
+<rect x="939.5" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="985.8" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">03</text>
+<rect x="1032.2" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1078.6" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">0A</text>
+<rect x="1125.0" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1171.3" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">11</text>
+<rect x="1217.7" y="261.0" width="91.7" height="24" rx="3" fill="#fff1c9" stroke="#c99a1a" stroke-width="1"/>
+<text x="1264.1" y="277.0" font-size="11" font-family="Menlo, Consolas, monospace" fill="#111111" text-anchor="middle">18</text>
+<line x1="110" y1="296" x2="1380" y2="296" stroke="#555555"/>
+<line x1="110.0" y1="296" x2="110.0" y2="301" stroke="#555555"/>
+<text x="110.0" y="315" font-size="11" fill="#333333" text-anchor="middle">0</text>
+<line x1="225.9" y1="296" x2="225.9" y2="301" stroke="#555555"/>
+<text x="225.9" y="315" font-size="11" fill="#333333" text-anchor="middle">5</text>
+<line x1="341.9" y1="296" x2="341.9" y2="301" stroke="#555555"/>
+<text x="341.9" y="315" font-size="11" fill="#333333" text-anchor="middle">10</text>
+<line x1="457.8" y1="296" x2="457.8" y2="301" stroke="#555555"/>
+<text x="457.8" y="315" font-size="11" fill="#333333" text-anchor="middle">15</text>
+<line x1="573.7" y1="296" x2="573.7" y2="301" stroke="#555555"/>
+<text x="573.7" y="315" font-size="11" fill="#333333" text-anchor="middle">20</text>
+<line x1="689.7" y1="296" x2="689.7" y2="301" stroke="#555555"/>
+<text x="689.7" y="315" font-size="11" fill="#333333" text-anchor="middle">25</text>
+<line x1="805.6" y1="296" x2="805.6" y2="301" stroke="#555555"/>
+<text x="805.6" y="315" font-size="11" fill="#333333" text-anchor="middle">30</text>
+<line x1="921.5" y1="296" x2="921.5" y2="301" stroke="#555555"/>
+<text x="921.5" y="315" font-size="11" fill="#333333" text-anchor="middle">35</text>
+<line x1="1037.4" y1="296" x2="1037.4" y2="301" stroke="#555555"/>
+<text x="1037.4" y="315" font-size="11" fill="#333333" text-anchor="middle">40</text>
+<line x1="1153.4" y1="296" x2="1153.4" y2="301" stroke="#555555"/>
+<text x="1153.4" y="315" font-size="11" fill="#333333" text-anchor="middle">45</text>
+<line x1="1269.3" y1="296" x2="1269.3" y2="301" stroke="#555555"/>
+<text x="1269.3" y="315" font-size="11" fill="#333333" text-anchor="middle">50</text>
+<text x="745" y="332" font-size="12" fill="#333333" text-anchor="middle">time since window start (µs)</text>
+<text x="20" y="350" font-size="12" fill="#555555">simulated (Wokwi, wokwi-cli 0.29.1) - rendered from docs/captures/spi_page_program_busy.vcd by tools/render_capture.py</text>
+</svg>

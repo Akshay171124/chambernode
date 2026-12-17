@@ -1,6 +1,6 @@
 DOTNET ?= $(shell command -v dotnet 2>/dev/null || echo $(HOME)/.dotnet/dotnet)
 
-.PHONY: test test-cpp test-dotnet test-tools chips firmware cli sim sim-smoke captures check-captures
+.PHONY: test test-cpp test-dotnet test-tools chips firmware cli sim sim-smoke captures check-captures figures
 
 test: test-cpp test-dotnet test-tools
 
@@ -57,3 +57,10 @@ captures: cli
 
 check-captures:
 	tools/check_captures.sh
+
+# Regenerate the SVG figures in docs/figures from the committed captures and
+# sim/diagram.json. Needs sigrok-cli (for the decoder annotations), like
+# check-captures; uses no Wokwi minutes.
+figures:
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tools/render_capture.py
+	PYTHONDONTWRITEBYTECODE=1 python3 -I tools/render_diagram.py

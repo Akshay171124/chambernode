@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="604" viewBox="0 0 1400 604" font-family="Helvetica, Arial, sans-serif">
+<title>ChamberNode simulation wiring (generated from sim/diagram.json)</title>
+<rect width="1400" height="604" fill="#ffffff"/>
+<text x="40" y="34" font-size="20" font-weight="bold" fill="#111111">ChamberNode simulated wiring</text>
+<text x="40" y="58" font-size="13" fill="#444444">5 parts (including the built-in serial monitor), 21 connections. Wire colours are the ones in the diagram file; pin names are shown at both ends.</text>
+<rect x="560" y="96" width="280" height="254" rx="6" fill="#e8f3e8" stroke="#3d7a3d" stroke-width="2"/>
+<text x="700" y="118" font-size="15" font-weight="bold" fill="#111111" text-anchor="middle">pico</text>
+<text x="700" y="134" font-size="12" fill="#444444" text-anchor="middle">wokwi-pi-pico - Raspberry Pi Pico (RP2040)</text>
+<text x="568" y="157" font-size="12" fill="#111111" text-anchor="start">GP0</text>
+<text x="568" y="179" font-size="12" fill="#111111" text-anchor="start">GP1</text>
+<text x="568" y="201" font-size="12" fill="#111111" text-anchor="start">GP4</text>
+<text x="568" y="223" font-size="12" fill="#111111" text-anchor="start">GP5</text>
+<text x="568" y="245" font-size="12" fill="#111111" text-anchor="start">GP18</text>
+<text x="568" y="267" font-size="12" fill="#111111" text-anchor="start">GP19</text>
+<text x="568" y="289" font-size="12" fill="#111111" text-anchor="start">GP16</text>
+<text x="568" y="311" font-size="12" fill="#111111" text-anchor="start">GP17</text>
+<text x="568" y="333" font-size="12" fill="#111111" text-anchor="start">GND.8</text>
+<text x="832" y="157" font-size="12" fill="#111111" text-anchor="end">GP4</text>
+<text x="832" y="179" font-size="12" fill="#111111" text-anchor="end">GP5</text>
+<text x="832" y="201" font-size="12" fill="#111111" text-anchor="end">3V3</text>
+<text x="832" y="223" font-size="12" fill="#111111" text-anchor="end">GND.8</text>
+<text x="832" y="245" font-size="12" fill="#111111" text-anchor="end">GP16</text>
+<text x="832" y="267" font-size="12" fill="#111111" text-anchor="end">GP17</text>
+<text x="832" y="289" font-size="12" fill="#111111" text-anchor="end">GP18</text>
+<text x="832" y="311" font-size="12" fill="#111111" text-anchor="end">GP19</text>
+<rect x="40" y="96" width="250" height="100" rx="6" fill="#f4f6fa" stroke="#4a5d7a" stroke-width="2"/>
+<text x="52" y="118" font-size="15" font-weight="bold" fill="#111111">$serialMonitor</text>
+<text x="52" y="134" font-size="11" fill="#444444">$serialMonitor - Serial monitor (host link)</text>
+<text x="282" y="157" font-size="12" fill="#111111" text-anchor="end">RX</text>
+<text x="282" y="179" font-size="12" fill="#111111" text-anchor="end">TX</text>
+<rect x="1110" y="96" width="250" height="144" rx="6" fill="#f4f6fa" stroke="#4a5d7a" stroke-width="2"/>
+<text x="1122" y="118" font-size="15" font-weight="bold" fill="#111111">bme</text>
+<text x="1122" y="134" font-size="11" fill="#444444">chip-bme280 - BME280 model (custom chip)</text>
+<text x="1118" y="157" font-size="12" fill="#111111">SDA</text>
+<text x="1118" y="179" font-size="12" fill="#111111">SCL</text>
+<text x="1118" y="201" font-size="12" fill="#111111">VCC</text>
+<text x="1118" y="223" font-size="12" fill="#111111">GND</text>
+<rect x="1110" y="274" width="250" height="188" rx="6" fill="#f4f6fa" stroke="#4a5d7a" stroke-width="2"/>
+<text x="1122" y="296" font-size="15" font-weight="bold" fill="#111111">flash</text>
+<text x="1122" y="312" font-size="11" fill="#444444">chip-w25q - W25Q model (custom chip)</text>
+<text x="1118" y="335" font-size="12" fill="#111111">MISO</text>
+<text x="1118" y="357" font-size="12" fill="#111111">CS</text>
+<text x="1118" y="379" font-size="12" fill="#111111">SCK</text>
+<text x="1118" y="401" font-size="12" fill="#111111">MOSI</text>
+<text x="1118" y="423" font-size="12" fill="#111111">VCC</text>
+<text x="1118" y="445" font-size="12" fill="#111111">GND</text>
+<rect x="40" y="230" width="250" height="254" rx="6" fill="#f4f6fa" stroke="#4a5d7a" stroke-width="2"/>
+<text x="52" y="252" font-size="15" font-weight="bold" fill="#111111">logic1</text>
+<text x="52" y="268" font-size="11" fill="#444444">wokwi-logic-analyzer - Logic analyzer</text>
+<text x="282" y="291" font-size="12" fill="#111111" text-anchor="end">D0</text>
+<text x="282" y="313" font-size="12" fill="#111111" text-anchor="end">D1</text>
+<text x="282" y="335" font-size="12" fill="#111111" text-anchor="end">D2</text>
+<text x="282" y="357" font-size="12" fill="#111111" text-anchor="end">D3</text>
+<text x="282" y="379" font-size="12" fill="#111111" text-anchor="end">D4</text>
+<text x="282" y="401" font-size="12" fill="#111111" text-anchor="end">D5</text>
+<text x="282" y="423" font-size="12" fill="#111111" text-anchor="end">D6</text>
+<text x="282" y="445" font-size="12" fill="#111111" text-anchor="end">D7</text>
+<text x="282" y="467" font-size="12" fill="#111111" text-anchor="end">GND</text>
+<path d="M290 153 H320.5 V153 H560" fill="none" stroke="#2e9e44" stroke-width="2" stroke-linejoin="round" data-from="$serialMonitor:RX" data-to="pico:GP0"/>
+<path d="M290 175 H341.4 V175 H560" fill="none" stroke="#2563d6" stroke-width="2" stroke-linejoin="round" data-from="$serialMonitor:TX" data-to="pico:GP1"/>
+<path d="M1110 153 H871.5 V153 H840" fill="none" stroke="#2e9e44" stroke-width="2" stroke-linejoin="round" data-from="bme:SDA" data-to="pico:GP4"/>
+<path d="M1110 175 H894.5 V175 H840" fill="none" stroke="#f08a00" stroke-width="2" stroke-linejoin="round" data-from="bme:SCL" data-to="pico:GP5"/>
+<path d="M1110 197 H917.5 V197 H840" fill="none" stroke="#d62728" stroke-width="2" stroke-linejoin="round" data-from="bme:VCC" data-to="pico:3V3"/>
+<path d="M1110 219 H940.5 V219 H840" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" data-from="bme:GND" data-to="pico:GND.8"/>
+<path d="M1110 331 H963.5 V241 H840" fill="none" stroke="#2e9e44" stroke-width="2" stroke-linejoin="round" data-from="flash:MISO" data-to="pico:GP16"/>
+<path d="M1110 353 H986.5 V263 H840" fill="none" stroke="#8e44ad" stroke-width="2" stroke-linejoin="round" data-from="flash:CS" data-to="pico:GP17"/>
+<path d="M1110 375 H1009.5 V285 H840" fill="none" stroke="#f08a00" stroke-width="2" stroke-linejoin="round" data-from="flash:SCK" data-to="pico:GP18"/>
+<path d="M1110 397 H1032.5 V307 H840" fill="none" stroke="#2563d6" stroke-width="2" stroke-linejoin="round" data-from="flash:MOSI" data-to="pico:GP19"/>
+<path d="M1110 419 H1055.5 V197 H840" fill="none" stroke="#d62728" stroke-width="2" stroke-linejoin="round" data-from="flash:VCC" data-to="pico:3V3"/>
+<path d="M1110 441 H1078.5 V219 H840" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" data-from="flash:GND" data-to="pico:GND.8"/>
+<path d="M290 287 H362.3 V197 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D0" data-to="pico:GP4"/>
+<path d="M290 309 H383.2 V219 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D1" data-to="pico:GP5"/>
+<path d="M290 331 H404.1 V241 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D2" data-to="pico:GP18"/>
+<path d="M290 353 H425 V263 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D3" data-to="pico:GP19"/>
+<path d="M290 375 H445.9 V285 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D4" data-to="pico:GP16"/>
+<path d="M290 397 H466.8 V307 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D5" data-to="pico:GP17"/>
+<path d="M290 419 H487.7 V153 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D6" data-to="pico:GP0"/>
+<path d="M290 441 H508.6 V175 H560" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-linejoin="round" data-from="logic1:D7" data-to="pico:GP1"/>
+<path d="M290 463 H529.5 V329 H560" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round" data-from="logic1:GND" data-to="pico:GND.8"/>
+<circle cx="290" cy="153" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="175" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="153" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="175" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="197" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="219" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="331" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="353" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="375" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="397" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="419" r="3.5" fill="#4a5d7a"/>
+<circle cx="1110" cy="441" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="287" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="309" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="331" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="353" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="375" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="397" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="419" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="441" r="3.5" fill="#4a5d7a"/>
+<circle cx="290" cy="463" r="3.5" fill="#4a5d7a"/>
+<circle cx="560" cy="153" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="175" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="197" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="219" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="241" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="263" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="285" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="307" r="3.5" fill="#3d7a3d"/>
+<circle cx="560" cy="329" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="153" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="175" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="197" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="219" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="241" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="263" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="285" r="3.5" fill="#3d7a3d"/>
+<circle cx="840" cy="307" r="3.5" fill="#3d7a3d"/>
+<text x="40" y="524" font-size="12" fill="#555555">Generated from sim/diagram.json (the Wokwi simulation diagram). Not a screenshot.</text>
+<text x="40" y="544" font-size="12" fill="#555555">Fault variant diagram-sensor-absent.json: sets bme attrs present=0.</text>
+<text x="40" y="564" font-size="12" fill="#555555">Fault variant diagram-bus-jammed.json: adds jam (Bus jammer (custom fault chip); jam=1), wired SDA to pico:GP4, SCL to pico:GP5.</text>
+</svg>

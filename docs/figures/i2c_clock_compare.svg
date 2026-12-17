@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="392" viewBox="0 0 1400 392" font-family="Helvetica, Arial, sans-serif">
+<title>I2C clock compare: first part of the F7 burst read at 100 kHz and 400 kHz, same time scale</title>
+<rect width="1400" height="392" fill="#ffffff"/>
+<text x="20" y="26" font-size="17" font-weight="bold" fill="#111111">I2C clock compare: first part of the F7 burst read at 100 kHz and 400 kHz, same time scale</text>
+<text x="20" y="48" font-size="12" fill="#444444">Each capture is aligned to the Start of its final transaction (1 µs earlier); 240.000 µs shown, 0.189 µs per pixel.</text>
+<g stroke="#e3e3e3" stroke-width="1">
+<line x1="110.0" y1="74" x2="110.0" y2="330"/>
+<line x1="215.8" y1="74" x2="215.8" y2="330"/>
+<line x1="321.7" y1="74" x2="321.7" y2="330"/>
+<line x1="427.5" y1="74" x2="427.5" y2="330"/>
+<line x1="533.3" y1="74" x2="533.3" y2="330"/>
+<line x1="639.2" y1="74" x2="639.2" y2="330"/>
+<line x1="745.0" y1="74" x2="745.0" y2="330"/>
+<line x1="850.8" y1="74" x2="850.8" y2="330"/>
+<line x1="956.7" y1="74" x2="956.7" y2="330"/>
+<line x1="1062.5" y1="74" x2="1062.5" y2="330"/>
+<line x1="1168.3" y1="74" x2="1168.3" y2="330"/>
+<line x1="1274.2" y1="74" x2="1274.2" y2="330"/>
+<line x1="1380.0" y1="74" x2="1380.0" y2="330"/>
+</g>
+<text x="110" y="86" font-size="13" font-weight="bold" fill="#111111">100 kHz capture (SCL 100000 Hz, measured from the VCD)</text>
+<text x="100" y="121.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SCL</text>
+<path d="M110.0 104.0 H141.8 V130.0 H168.4 V104.0 H194.8 V130.0 H221.2 V104.0 H247.7 V130.0 H274.1 V104.0 H300.7 V130.0 H327.1 V104.0 H353.5 V130.0 H380.0 V104.0 H406.5 V130.0 H432.9 V104.0 H459.3 V130.0 H485.8 V104.0 H512.3 V130.0 H538.7 V104.0 H565.3 V130.0 H591.8 V104.0 H618.1 V130.0 H644.5 V104.0 H671.0 V130.0 H697.6 V104.0 H724.0 V130.0 H750.4 V104.0 H776.8 V130.0 H803.3 V104.0 H829.8 V130.0 H856.2 V104.0 H882.7 V130.0 H909.1 V104.0 H935.6 V130.0 H962.0 V104.0 H988.6 V130.0 H1015.0 V104.0 H1041.4 V130.0 H1067.9 V104.0 H1094.3 V130.0 H1120.8 V104.0 H1173.8 V130.0 H1200.2 V104.0 H1226.6 V130.0 H1253.1 V104.0 H1279.7 V130.0 H1306.0 V104.0 H1332.5 V130.0 H1358.9 V104.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="167.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SDA</text>
+<path d="M110.0 150.0 H115.4 V176.0 H141.8 V150.0 H300.7 V176.0 H353.5 V150.0 H459.3 V176.0 H618.1 V150.0 H829.8 V176.0 H882.7 V150.0 H1041.4 V176.0 H1094.3 V150.0 H1147.3 V176.0 H1173.8 V150.0 H1332.5 V176.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="110" y="212" font-size="13" font-weight="bold" fill="#111111">400 kHz capture (SCL 399361 Hz, measured from the VCD)</text>
+<text x="100" y="247.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SCL</text>
+<path d="M110.0 230.0 H122.1 V256.0 H128.7 V230.0 H135.4 V256.0 H142.0 V230.0 H148.6 V256.0 H155.2 V230.0 H161.9 V256.0 H168.5 V230.0 H175.1 V256.0 H181.7 V230.0 H188.4 V256.0 H195.0 V230.0 H201.6 V256.0 H208.2 V230.0 H214.9 V256.0 H221.5 V230.0 H228.1 V256.0 H234.8 V230.0 H241.4 V256.0 H248.0 V230.0 H254.6 V256.0 H261.3 V230.0 H267.9 V256.0 H274.5 V230.0 H281.2 V256.0 H287.7 V230.0 H294.4 V256.0 H301.0 V230.0 H307.7 V256.0 H314.2 V230.0 H320.9 V256.0 H327.6 V230.0 H334.1 V256.0 H340.7 V230.0 H347.4 V256.0 H354.1 V230.0 H360.6 V256.0 H367.2 V230.0 H380.5 V256.0 H387.1 V230.0 H393.7 V256.0 H400.4 V230.0 H407.0 V256.0 H413.7 V230.0 H420.2 V256.0 H426.9 V230.0 H433.6 V256.0 H440.2 V230.0 H446.8 V256.0 H453.4 V230.0 H460.0 V256.0 H466.6 V230.0 H473.2 V256.0 H479.9 V230.0 H486.5 V256.0 H493.1 V230.0 H499.9 V256.0 H506.4 V230.0 H513.0 V256.0 H519.7 V230.0 H526.4 V256.0 H532.9 V230.0 H539.5 V256.0 H546.2 V230.0 H552.8 V256.0 H559.4 V230.0 H566.0 V256.0 H572.6 V230.0 H579.2 V256.0 H586.0 V230.0 H592.5 V256.0 H599.2 V230.0 H605.9 V256.0 H612.5 V230.0 H619.1 V256.0 H629.4 V230.0 H636.0 V256.0 H642.6 V230.0 H649.2 V256.0 H655.9 V230.0 H662.5 V256.0 H669.1 V230.0 H675.7 V256.0 H682.5 V230.0 H689.0 V256.0 H695.6 V230.0 H702.3 V256.0 H709.0 V230.0 H715.5 V256.0 H722.1 V230.0 H728.8 V256.0 H735.4 V230.0 H742.0 V256.0 H753.7 V230.0 H760.3 V256.0 H767.0 V230.0 H773.6 V256.0 H780.2 V230.0 H786.8 V256.0 H793.5 V230.0 H800.1 V256.0 H806.8 V230.0 H813.3 V256.0 H820.0 V230.0 H826.7 V256.0 H833.3 V230.0 H839.9 V256.0 H846.5 V230.0 H853.1 V256.0 H859.7 V230.0 H866.3 V256.0 H878.1 V230.0 H884.7 V256.0 H891.4 V230.0 H898.0 V256.0 H904.6 V230.0 H911.2 V256.0 H917.9 V230.0 H924.5 V256.0 H931.2 V230.0 H937.7 V256.0 H944.4 V230.0 H951.1 V256.0 H957.7 V230.0 H964.3 V256.0 H970.9 V230.0 H977.5 V256.0 H984.1 V230.0 H990.7 V256.0 H1002.5 V230.0 H1009.1 V256.0 H1015.7 V230.0 H1022.3 V256.0 H1029.0 V230.0 H1035.6 V256.0 H1042.2 V230.0 H1048.8 V256.0 H1055.6 V230.0 H1062.1 V256.0 H1068.7 V230.0 H1075.4 V256.0 H1082.1 V230.0 H1088.6 V256.0 H1095.2 V230.0 H1101.9 V256.0 H1108.5 V230.0 H1115.1 V256.0 H1127.2 V230.0 H1133.9 V256.0 H1140.5 V230.0 H1147.1 V256.0 H1153.7 V230.0 H1160.4 V256.0 H1167.0 V230.0 H1173.6 V256.0 H1180.3 V230.0 H1186.9 V256.0 H1193.5 V230.0 H1200.2 V256.0 H1206.8 V230.0 H1213.4 V256.0 H1220.0 V230.0 H1226.6 V256.0 H1233.3 V230.0 H1239.9 V256.0 H1246.5 V230.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<text x="100" y="293.0" font-size="13" font-weight="bold" fill="#111111" text-anchor="end">SDA</text>
+<path d="M110.0 276.0 H115.5 V302.0 H122.1 V276.0 H161.9 V302.0 H175.1 V276.0 H201.6 V302.0 H241.4 V276.0 H294.4 V302.0 H307.7 V276.0 H347.4 V302.0 H360.6 V276.0 H373.9 V302.0 H380.5 V276.0 H420.2 V302.0 H433.6 V276.0 H460.0 V302.0 H473.2 V276.0 H486.5 V302.0 H499.9 V276.0 H499.9 V302.0 H513.0 V276.0 H539.5 V302.0 H552.8 V276.0 H552.8 V302.0 H566.0 V276.0 H592.5 V302.0 H605.9 V276.0 H605.9 V302.0 H636.0 V276.0 H649.2 V302.0 H662.5 V276.0 H662.5 V302.0 H675.7 V276.0 H675.7 V302.0 H689.0 V276.0 H689.0 V302.0 H702.3 V276.0 H728.8 V302.0 H760.3 V276.0 H760.3 V302.0 H773.6 V276.0 H773.6 V302.0 H786.8 V276.0 H786.8 V302.0 H800.1 V276.0 H800.1 V302.0 H813.3 V276.0 H813.3 V302.0 H826.7 V276.0 H826.7 V302.0 H839.9 V276.0 H839.9 V302.0 H853.1 V276.0 H853.1 V302.0 H884.7 V276.0 H964.3 V302.0 H977.5 V276.0 H977.5 V302.0 H995.8 V276.0 H1022.3 V302.0 H1035.6 V276.0 H1075.4 V302.0 H1088.6 V276.0 H1088.6 V302.0 H1101.9 V276.0 H1101.9 V302.0 H1133.9 V276.0 H1133.9 V302.0 H1147.1 V276.0 H1147.1 V302.0 H1160.4 V276.0 H1160.4 V302.0 H1173.6 V276.0 H1173.6 V302.0 H1186.9 V276.0 H1186.9 V302.0 H1200.2 V276.0 H1200.2 V302.0 H1213.4 V276.0 H1213.4 V302.0 H1226.6 V276.0 H1239.9 V302.0 H1253.1 V276.0 H1380.0" fill="none" stroke="#1f5fa8" stroke-width="1.6" stroke-linejoin="miter"/>
+<line x1="110" y1="330" x2="1380" y2="330" stroke="#555555"/>
+<line x1="110.0" y1="330" x2="110.0" y2="335" stroke="#555555"/>
+<text x="110.0" y="349" font-size="11" fill="#333333" text-anchor="middle">0</text>
+<line x1="215.8" y1="330" x2="215.8" y2="335" stroke="#555555"/>
+<text x="215.8" y="349" font-size="11" fill="#333333" text-anchor="middle">20</text>
+<line x1="321.7" y1="330" x2="321.7" y2="335" stroke="#555555"/>
+<text x="321.7" y="349" font-size="11" fill="#333333" text-anchor="middle">40</text>
+<line x1="427.5" y1="330" x2="427.5" y2="335" stroke="#555555"/>
+<text x="427.5" y="349" font-size="11" fill="#333333" text-anchor="middle">60</text>
+<line x1="533.3" y1="330" x2="533.3" y2="335" stroke="#555555"/>
+<text x="533.3" y="349" font-size="11" fill="#333333" text-anchor="middle">80</text>
+<line x1="639.2" y1="330" x2="639.2" y2="335" stroke="#555555"/>
+<text x="639.2" y="349" font-size="11" fill="#333333" text-anchor="middle">100</text>
+<line x1="745.0" y1="330" x2="745.0" y2="335" stroke="#555555"/>
+<text x="745.0" y="349" font-size="11" fill="#333333" text-anchor="middle">120</text>
+<line x1="850.8" y1="330" x2="850.8" y2="335" stroke="#555555"/>
+<text x="850.8" y="349" font-size="11" fill="#333333" text-anchor="middle">140</text>
+<line x1="956.7" y1="330" x2="956.7" y2="335" stroke="#555555"/>
+<text x="956.7" y="349" font-size="11" fill="#333333" text-anchor="middle">160</text>
+<line x1="1062.5" y1="330" x2="1062.5" y2="335" stroke="#555555"/>
+<text x="1062.5" y="349" font-size="11" fill="#333333" text-anchor="middle">180</text>
+<line x1="1168.3" y1="330" x2="1168.3" y2="335" stroke="#555555"/>
+<text x="1168.3" y="349" font-size="11" fill="#333333" text-anchor="middle">200</text>
+<line x1="1274.2" y1="330" x2="1274.2" y2="335" stroke="#555555"/>
+<text x="1274.2" y="349" font-size="11" fill="#333333" text-anchor="middle">220</text>
+<line x1="1380.0" y1="330" x2="1380.0" y2="335" stroke="#555555"/>
+<text x="1380.0" y="349" font-size="11" fill="#333333" text-anchor="middle">240</text>
+<text x="745" y="366" font-size="12" fill="#333333" text-anchor="middle">time since each capture's window start (µs)</text>
+<text x="20" y="384" font-size="12" fill="#555555">simulated (Wokwi, wokwi-cli 0.29.1) - rendered from docs/captures/i2c_burst_read_100k.vcd and docs/captures/i2c_burst_read_400k.vcd by tools/render_capture.py</text>
+</svg>

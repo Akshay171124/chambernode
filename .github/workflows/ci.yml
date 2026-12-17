@@ -86,12 +86,14 @@ jobs:
   sim:
     runs-on: ubuntu-24.04
     needs: firmware-build
-    env:
-      WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+    # The token is scoped to the two shell steps that need it (the gate and
+    # wokwi-cli); the third-party actions below never see it.
     steps:
       - uses: actions/checkout@v4
       - name: Check for the Wokwi token
         id: token
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
         run: |
           if [ -n "$WOKWI_CLI_TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -119,4 +121,6 @@ jobs:
         run: make chips
       - name: Simulation smoke test
         if: steps.token.outputs.present == 'true'
+        env:
+          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
         run: make sim-smoke

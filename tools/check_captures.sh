@@ -8,6 +8,11 @@ tool="python3 -I tools/vcd_tool.py"
 chk="python3 -I tools/check_annotations.py"
 pass=0; failed=0
 
+if ! command -v sigrok-cli > /dev/null 2>&1; then
+  echo "check-captures: sigrok-cli not found on PATH; install it (apt-get install sigrok-cli, brew install sigrok-cli). Committed decodes left untouched." >&2
+  exit 127
+fi
+
 ok()   { echo "  ok:   $*"; }
 bad()  { echo "  FAIL: $*" >&2; row_failed=1; }
 
@@ -27,14 +32,19 @@ while IFS=$'\t' read -r name diagram cli_args expect_exit decoder expected extra
     uart) pd="uart:rx=RX:baudrate=115200"; ann="uart=rx-data" ;;
     *) bad "unknown decoder $decoder"; failed=$((failed+1)); continue ;;
   esac
-  if ! sigrok-cli -I vcd:downsample=50 -i "$vcd" -P "$pd" -A "$ann" > "$out" 2> "$out.err"; then
-    bad "sigrok-cli failed: $(cat "$out.err")"
+  # Decode to a temp file; the tracked .decoded.txt is replaced only on success.
+  tmp=$(mktemp "${TMPDIR:-/tmp}/decoded.XXXXXX")
+  if sigrok-cli -I vcd:downsample=50 -i "$vcd" -P "$pd" -A "$ann" > "$tmp" 2> "$tmp.err"; then
+    mv "$tmp" "$out"
+    echo "  decoded $(wc -l < "$out" | tr -d ' ') annotation lines -> $out"
+  else
+    bad "sigrok-cli failed: $(cat "$tmp.err"); $out left untouched"
+    rm -f "$tmp"
   fi
-  rm -f "$out.err"
-  echo "  decoded $(wc -l < "$out" | tr -d ' ') annotation lines -> $out"
+  rm -f "$tmp.err"
 
-  if $chk annotations "$out" "$expected"; then ok "annotations in order: $expected"
-  else bad "annotations: $expected"; fi
+  if [ "$row_failed" = 0 ] && $chk annotations "$out" "$expected"; then ok "annotations in order: $expected"
+  elif [ "$row_failed" = 0 ]; then bad "annotations: $expected"; fi
 
   if [ "$dec" = i2c ]; then
     if $chk initial-values "$vcd"; then ok "SCL and SDA have #0 initial values (1 ns timescale, scalar vars)"

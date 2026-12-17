@@ -4,6 +4,9 @@ i2c_burst_read_100k	diagram.json	read-sensor	0	i2c	Data write: F7;Start repeat;A
 i2c_burst_read_400k	diagram.json	i2c-speed 400000 + read-sensor	0	i2c	Data write: F7;Start repeat;Address read: 76;NACK;Stop	scl-freq-last:300000-420000
 i2c_nack_absent	diagram-sensor-absent.json	read-sensor	1	i2c	Address write: 76;NACK;Stop	
 i2c_bus_recovery	diagram-bus-jammed.json	ping	0	i2c	Data read: 60	scl-rises-before-sda-release:5
+# spi_jedec_id note: the decode interleaves MISO then MOSI per word, so 9F;EF;40;16 is a combined-direction check.
+# In the first (boot) window the leading byte reads 7F, not FF: MISO is 0 from #0, CS falls at 5882152 ns, the first SCK rise is
+# at 5882992 ns and MISO only rises (model idle-high) at 5883248 ns, so bit 7 is sampled low. In the second window MISO rises with CS (FF).
 spi_jedec_id	diagram.json	read-flash-id	0	spi=mosi-data:miso-data	9F;EF;40;16	
 spi_page_program_busy	diagram.json	flash-selftest	0	spi=mosi-data	06;20;05;06;02;05;03	
 uart_frame	diagram.json	--seq 16 ping hello	0	uart	@frames:ping_hello_seq16	

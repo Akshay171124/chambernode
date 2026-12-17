@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "hal/clock.hpp"
 #include "hal/span.hpp"
 #include "protocol/device_services.hpp"
 #include "protocol/frame.hpp"
@@ -14,10 +15,19 @@ namespace cn {
 //
 // Retry dedup: a single-entry cache keyed on (seq, request CRC). The host is
 // stop-and-wait, so only the most recent request can ever be retried. A hit
-// replays the stored bytes and does not touch the services again.
+// replays the stored bytes and does not touch the services again, but only
+// if the duplicate arrives within kDedupWindowMs of when that response was
+// cached. Without the window, two separate CLI invocations that happen to pick
+// the same random seq and send the same command and payload would get the
+// first one's stale answer.
 class Dispatcher {
  public:
-  explicit Dispatcher(DeviceServices& services) : services_(services) {}
+  // A margin choice, not a datasheet value: it must exceed the host's retry
+  // span (3 attempts x 500 ms by default = 1500 ms) so every real retry is
+  // still inside the window.
+  static constexpr uint32_t kDedupWindowMs = 2000;
+
+  Dispatcher(DeviceServices& services, Clock& clock) : services_(services), clock_(clock) {}
 
   // `reqCrc` is the received CRC (FrameParser::frameCrc()). Returns the bytes
   // written to `out`.
@@ -31,10 +41,12 @@ class Dispatcher {
   void execute(const Frame& req, Frame& resp);
 
   DeviceServices& services_;
+  Clock& clock_;
   std::array<uint8_t, kMaxEncodedFrame> cache_{};
   size_t cacheLen_ = 0;
   uint8_t cacheSeq_ = 0;
   uint16_t cacheCrc_ = 0;
+  uint64_t cachedAtUs_ = 0;
   bool cacheValid_ = false;
   uint32_t duplicates_ = 0;
 };

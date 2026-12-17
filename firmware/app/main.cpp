@@ -41,7 +41,7 @@ cn::Bme280 bme(i2c, sysClock);
 cn::W25qFlash flash(spi, sysClock);
 cn::Phase1Services services(bme, flash, i2c);
 cn::FrameParser parser;
-cn::Dispatcher dispatcher(services);
+cn::Dispatcher dispatcher(services, sysClock);
 
 // Dispatcher::handle refuses a buffer smaller than kMaxEncodedFrame.
 std::array<uint8_t, cn::kMaxEncodedFrame> txFrame{};

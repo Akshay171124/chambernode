@@ -213,12 +213,12 @@ The host is stop-and-wait: one request is in flight at a time, and each request 
 
 ### Device behaviour
 
-The dispatcher keeps one cache entry: the `seq` and request CRC of the last request it handled, and the exact encoded response bytes it sent.
+The dispatcher keeps one cache entry: the `seq` and request CRC of the last request it handled, the exact encoded response bytes it sent, and the time it cached them.
 
 | Incoming request | What the device does |
 |---|---|
-| `seq` and CRC both equal the cached entry | Replays the stored response bytes. Does not execute anything. Increments a duplicate counter. |
-| Anything else (a new `seq`, or the same `seq` with a different CRC) | Executes the command, encodes the response, and replaces the cache entry. |
+| `seq` and CRC both equal the cached entry, and the entry is less than 2000 ms old | Replays the stored response bytes. Does not execute anything. Increments a duplicate counter. |
+| Anything else (a new `seq`, the same `seq` with a different CRC, or a matching entry that is 2000 ms old or older) | Executes the command, encodes the response, and replaces the cache entry. |
 
 The CRC covers `cmd`, `len` and the payload, so "same seq, different request" is not mistaken for a retry. Error responses (`BadLength`, `DeviceError` and the rest) are cached like any other. A request that was refused because the caller's output buffer was too small changes nothing: no execution, no cache update, no duplicate count.
 
@@ -236,7 +236,9 @@ The cache is a single entry in the device's RAM. If the device resets between at
 ### Consequences
 
 - A replay returns the stored answer, not a fresh one. If a command failed the first time, a request with the same `seq`, the same command and the same payload (the CRC is compared) replays the failure.
-- This concerns separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained request takes the next `seq`. A `listen` command sends no request and consumes none (`Transport.ListenAsync`). If the last request of one invocation used `seq` n, and the next invocation starts with `--seq n` and the same command and payload, against a device that has not received anything in between and has not reset (the cache is in RAM), it gets the replay rather than a fresh execution. With the default random `seq` this is unlikely but not impossible.
+- A replay is bounded in time. The device replays a cached response only if the duplicate (same `seq`, same request CRC) arrives less than `kDedupWindowMs` = 2000 ms after the response was cached; at exactly 2000 ms or later the request executes again. The window is a margin choice over the host's retry span (3 attempts x 500 ms by default = 1500 ms), not a datasheet value. The elapsed time uses unsigned arithmetic, so it stays correct across a wrap of the clock.
+- Separate CLI invocations. `--seq n` sets only the first `seq` of one invocation, and each `+`-chained request takes the next `seq`. A `listen` command sends no request and consumes none (`Transport.ListenAsync`). Each invocation starts at a random `seq` (1 in 256 values). The window removes the stale replay for any invocation that starts 2 s or more after the previous one's response.
+- Residual case. Two back-to-back invocations with an identical command and payload, the second starting less than 2 s after the first one's response was cached, pick the same random first `seq` with probability 1/256. The device then replays the first answer to the second invocation without executing the command. The host cannot tell, because the replay is byte-identical to a fresh answer. `--seq n` makes the same thing happen deterministically.
 
 ## 7. Parser error handling
 

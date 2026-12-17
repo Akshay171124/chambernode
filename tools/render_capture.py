@@ -114,6 +114,12 @@ CAPTURES = {
     },
 }
 
+# The comparison figure: two captures on one time scale.
+COMPARE = {"name": "i2c_clock_compare",
+           "captures": ("i2c_burst_read_100k", "i2c_burst_read_400k"),
+           "labels": ("100 kHz capture", "400 kHz capture"),
+           "span_us": 240}
+
 # Short forms tried in turn when a box is too narrow for its text.
 ALIASES = {"ACK": "A", "NACK": "N", "Start": "S", "Stop": "P",
            "Start repeat": "Sr", "Read": "R", "Write": "W"}
@@ -305,12 +311,20 @@ def fit_text(text, width):
     cands = [text]
     if text in ALIASES:
         cands.append(ALIASES[text])
+    for long, short in (("Address write: ", "Addr W: "), ("Address read: ", "Addr R: ")):
+        if text.startswith(long):  # keep the direction before dropping it
+            cands.append(short + text[len(long):])
     if ": " in text:
         cands.append(text.split(": ", 1)[1])
     for c in cands:
         if len(c) * CHAR_W + 4 <= width:
             return c
     return ""
+
+
+def visible(anns, t0, t1):
+    """Annotations drawn in a window: those that begin and end inside it."""
+    return [a for a in anns if a[0] >= t0 and a[1] <= t1]
 
 
 def level_at(events, name, t):
@@ -406,11 +420,7 @@ def render_svg(name, title, note, channels, rows, events, t0, t1):
         a('<text x="%d" y="%s" font-size="12" fill="#333333" text-anchor="end">%s</text>'
           % (LEFT - 10, f(y0 + ROW_H / 2.0 + 4), escape(label)))
         fill, stroke = fills[r % 2], strokes[r % 2]
-        boxes = []
-        for ss, es, text in anns:
-            if ss < t0 or ss > t1:  # leave out annotations that began earlier
-                continue
-            boxes.append([x_of(ss), x_of(min(es, t1)), text])
+        boxes = [[x_of(ss), x_of(es), text] for ss, es, text in visible(anns, t0, t1)]
         for i, bx in enumerate(boxes):
             if bx[1] - bx[0] >= POINT_W:
                 continue
@@ -457,8 +467,8 @@ def repo_root():
     return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def build_figure(name, root):
-    """Return (svg_text, (t0, t1)) for one capture."""
+def figure_data(name, root):
+    """Return (rows, events, t0, t1) for one capture; rows hold all annotations."""
     spec = CAPTURES[name]
     vcd = os.path.join(root, "docs", "captures", name + ".vcd")
     scale_ns, events = load_vcd(vcd)
@@ -477,9 +487,93 @@ def build_figure(name, root):
             anns = [x for x in ann_runs[row["run"]]
                     if not x[2].startswith(claimed)]
         rows.append((row["label"], anns))
+    return rows, events, t0, t1
+
+
+def build_figure(name, root):
+    """Return (svg_text, (t0, t1)) for one capture."""
+    spec = CAPTURES[name]
+    rows, events, t0, t1 = figure_data(name, root)
     svg = render_svg(name, spec["title"], spec.get("note"), spec["channels"],
                      rows, events, t0, t1)
     return svg, (t0, t1)
+
+
+def build_compare(root):
+    """The 100 kHz and 400 kHz final transactions on one shared time scale."""
+    footer = ("simulated (Wokwi, wokwi-cli 0.29.1) - rendered from "
+              "docs/captures/%s.vcd and docs/captures/%s.vcd by tools/render_capture.py"
+              % COMPARE["captures"])
+    blocks = []
+    for name, label in zip(COMPARE["captures"], COMPARE["labels"]):
+        vcd = os.path.join(root, "docs", "captures", name + ".vcd")
+        scale_ns, events = load_vcd(vcd)
+        spec = CAPTURES[name]["runs"][0]
+        ann = parse_decode(run_decoder(vcd, spec["pd"], spec["ann"]), scale_ns)
+        t0, _ = select_window(CAPTURES[name]["window"], ann, events)
+        hz = vcd_tool.scl_freq(vcd_tool.parse(vcd), True)
+        blocks.append((label, "SCL %d Hz, measured from the VCD" % hz, events, t0))
+    return render_compare(blocks, COMPARE["span_us"] * 1000, footer)
+
+
+def render_compare(blocks, span, footer):
+    """blocks: [(label, note, events, t0)]; every block shows `span` ns."""
+    block_h = 2 * TRACE_H + 34
+    top = 74
+    axis_y = top + block_h * len(blocks) + 4
+    H = axis_y + 62
+    span_us = span / 1000.0
+
+    def x_of(t, t0):
+        return LEFT + (t - t0) * PLOT_W / float(span)
+
+    out = []
+    a = out.append
+    a('<?xml version="1.0" encoding="UTF-8"?>')
+    a('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" '
+      'viewBox="0 0 %d %d" font-family="Helvetica, Arial, sans-serif">' % (W, H, W, H))
+    title = "I2C clock compare: first part of the F7 burst read at 100 kHz and 400 kHz, same time scale"
+    a("<title>%s</title>" % escape(title))
+    a('<rect width="%d" height="%d" fill="#ffffff"/>' % (W, H))
+    a('<text x="%d" y="26" font-size="17" font-weight="bold" fill="#111111">%s</text>'
+      % (LEFT - 90, escape(title)))
+    a('<text x="%d" y="48" font-size="12" fill="#444444">%s</text>'
+      % (LEFT - 90, escape("Each capture is aligned to the Start of its final transaction "
+                           "(1 \u00b5s earlier); %s \u00b5s shown, %s \u00b5s per pixel."
+                           % (tick_label(span_us, 0.001), "%.3f" % (span_us / PLOT_W)))))
+    step = nice_step_us(span_us)
+    ticks = [n * step for n in range(int(span_us / step + 1e-9) + 1)]
+    a('<g stroke="#e3e3e3" stroke-width="1">')
+    for tk in ticks:
+        x = f(LEFT + tk * 1000.0 * PLOT_W / span)
+        a('<line x1="%s" y1="%d" x2="%s" y2="%d"/>' % (x, top, x, axis_y))
+    a("</g>")
+    for i, (label, note, events, t0) in enumerate(blocks):
+        y0 = top + i * block_h
+        a('<text x="%d" y="%d" font-size="13" font-weight="bold" fill="#111111">%s</text>'
+          % (LEFT, y0 + 12, escape("%s (%s)" % (label, note))))
+        for j, ch in enumerate(("SCL", "SDA")):
+            ty = y0 + 20 + j * TRACE_H
+            y_hi, y_lo = ty + 10, ty + TRACE_H - 10
+            a('<text x="%d" y="%s" font-size="13" font-weight="bold" fill="#111111" '
+              'text-anchor="end">%s</text>' % (LEFT - 10, f((y_hi + y_lo) / 2.0 + 4), ch))
+            a('<path d="%s" fill="none" stroke="#1f5fa8" stroke-width="1.6" '
+              'stroke-linejoin="miter"/>'
+              % trace_path(events, ch, t0, t0 + span, lambda t, t0=t0: x_of(t, t0),
+                           y_hi, y_lo))
+    a('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#555555"/>'
+      % (LEFT, axis_y, LEFT + PLOT_W, axis_y))
+    for tk in ticks:
+        x = f(LEFT + tk * 1000.0 * PLOT_W / span)
+        a('<line x1="%s" y1="%d" x2="%s" y2="%d" stroke="#555555"/>' % (x, axis_y, x, axis_y + 5))
+        a('<text x="%s" y="%d" font-size="11" fill="#333333" text-anchor="middle">%s</text>'
+          % (x, axis_y + 19, tick_label(tk, step)))
+    a('<text x="%d" y="%d" font-size="12" fill="#333333" text-anchor="middle">'
+      'time since each capture\'s window start (\u00b5s)</text>' % (LEFT + PLOT_W // 2, axis_y + 36))
+    a('<text x="%d" y="%d" font-size="12" fill="#555555">%s</text>'
+      % (LEFT - 90, axis_y + 54, escape(footer)))
+    a("</svg>")
+    return "\n".join(out) + "\n"
 
 
 def main(argv=None):
@@ -491,9 +585,9 @@ def main(argv=None):
     args = ap.parse_args(argv)
     root = repo_root()
     out_dir = args.out or os.path.join(root, "docs", "figures")
-    names = args.names or list(CAPTURES)
+    names = args.names or list(CAPTURES) + [COMPARE["name"]]
     for n in names:
-        if n not in CAPTURES:
+        if n not in CAPTURES and n != COMPARE["name"]:
             print("render_capture: unknown capture %s" % n, file=sys.stderr)
             return 2
     if shutil.which("sigrok-cli") is None:
@@ -504,7 +598,8 @@ def main(argv=None):
     os.makedirs(out_dir, exist_ok=True)
     try:
         for n in names:
-            svg, _ = build_figure(n, root)
+            svg = (build_compare(root) if n == COMPARE["name"]
+                   else build_figure(n, root)[0])
             path = os.path.join(out_dir, n + ".svg")
             with open(path, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(svg)

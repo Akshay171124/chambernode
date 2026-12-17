@@ -172,8 +172,34 @@ class SyntheticRender(unittest.TestCase):
     def test_fit_text(self):
         self.assertEqual(rc.fit_text("Address read: 76", 200), "Address read: 76")
         self.assertEqual(rc.fit_text("Address read: 76", 30), "76")
+        self.assertEqual(rc.fit_text("Address write: 76", 80), "Addr W: 76")
+        self.assertEqual(rc.fit_text("Address read: 76", 80), "Addr R: 76")
+        self.assertEqual(rc.fit_text("Address read: 76", 40), "76")
         self.assertEqual(rc.fit_text("ACK", 12), "A")
         self.assertEqual(rc.fit_text("ACK", 5), "")
+
+    def test_visible_drops_boxes_outside_the_window(self):
+        anns = [(0, 50, "early"), (100, 200, "in"), (180, 260, "past end"),
+                (300, 400, "later")]
+        self.assertEqual([a[2] for a in rc.visible(anns, 100, 250)], ["in"])
+
+    def test_box_past_window_end_is_not_drawn(self):
+        events = [(0, "SDA", 1)]
+        rows = [("r", [(1000, 2000, "keep"), (3000, 9000, "clipme")])]
+        svg = rc.render_svg("demo", "t", None, ("SDA",), rows, events, 0, 5000)
+        text = "".join(ET.fromstring(svg.encode("utf-8")).itertext())
+        self.assertIn("keep", text)
+        self.assertNotIn("clipme", text)
+
+    def test_compare_renders_both_labels_and_footer(self):
+        ev = [(0, "SCL", 1), (0, "SDA", 1), (1000, "SDA", 0)]
+        svg = rc.render_compare(
+            [("100 kHz capture", "SCL 1 Hz, measured from the VCD", ev, 0),
+             ("400 kHz capture", "SCL 4 Hz, measured from the VCD", ev, 0)],
+            240000, "FOOTER a.vcd and b.vcd")
+        text = "".join(ET.fromstring(svg.encode("utf-8")).itertext())
+        for want in ("100 kHz capture", "400 kHz capture", "FOOTER a.vcd and b.vcd"):
+            self.assertIn(want, text)
 
     def test_nice_step(self):
         self.assertEqual(rc.nice_step_us(420), 50)
@@ -199,7 +225,7 @@ class AllCaptures(unittest.TestCase):
             self.assertIn("µs", text, name)
 
     def test_deterministic(self):
-        for name in ("i2c_chip_id", "spi_page_program_busy"):
+        for name in rc.CAPTURES:
             self.assertEqual(self.svgs[name], rc.build_figure(name, ROOT)[0], name)
 
     def test_no_absolute_paths(self):
@@ -207,15 +233,57 @@ class AllCaptures(unittest.TestCase):
             self.assertNotIn(ROOT, svg, name)
             self.assertNotIn("/Users/", svg, name)
 
+    # The annotations drawn in each window, in order, per row.
+    EXPECTED = {
+        "i2c_chip_id": [
+            ["Address write: 76", "Data write: D0", "Address read: 76", "Data read: 60"],
+            ["Start", "Write", "ACK", "ACK", "Start repeat", "Read", "ACK", "NACK", "Stop"]],
+        "i2c_burst_read_100k": [
+            ["Address write: 76", "Data write: F7", "Address read: 76", "Data read: 66",
+             "Data read: 43", "Data read: 00", "Data read: 7E", "Data read: DC",
+             "Data read: 00"],
+            ["Start", "Write", "ACK", "ACK", "Start repeat", "Read"] + ["ACK"] * 6
+            + ["NACK", "Stop"]],
+        "i2c_nack_absent": [["Address write: 76"], ["Start", "Write", "NACK", "Stop"]],
+        "i2c_bus_recovery": [[], ["Start"]],
+        "spi_jedec_id": [["9F", "00", "00", "00"], ["7F", "EF", "40", "16"]],
+        "spi_page_program_busy": [["06", "05", "00", "02", "3F", "F0", "E0", "03", "0A",
+                                   "11", "18"]],
+        "uart_frame": [["04", "10", "01", "05", "08", "68", "65", "6C", "6C", "6F",
+                        "9A", "B6", "00"]],
+    }
+    EXPECTED["i2c_burst_read_400k"] = EXPECTED["i2c_burst_read_100k"]
+
     def test_windows_hold_the_decode_the_readme_describes(self):
-        def text(name):
-            return "".join(ET.fromstring(self.svgs[name].encode("utf-8")).itertext())
-        self.assertIn("Address write: 76", text("i2c_chip_id"))
-        self.assertIn("Data read: 60", text("i2c_chip_id"))
-        self.assertIn("NACK", text("i2c_nack_absent"))
-        self.assertIn("7F", text("spi_jedec_id"))
-        self.assertIn("E0", text("spi_page_program_busy"))
-        self.assertIn("6C", text("uart_frame"))
+        self.assertEqual(sorted(self.EXPECTED), sorted(rc.CAPTURES))
+        for name, want in self.EXPECTED.items():
+            rows, _, t0, t1 = rc.figure_data(name, ROOT)
+            got = [[a[2] for a in rc.visible(anns, t0, t1)] for _, anns in rows]
+            self.assertEqual(got, want, name)
+
+    def test_compare_figure(self):
+        svg = rc.build_compare(ROOT)
+        text = "".join(ET.fromstring(svg.encode("utf-8")).itertext())
+        for want in ("100 kHz capture", "400 kHz capture", "measured from the VCD",
+                     "docs/captures/i2c_burst_read_100k.vcd and "
+                     "docs/captures/i2c_burst_read_400k.vcd by tools/render_capture.py"):
+            self.assertIn(want, text)
+        self.assertEqual(svg, rc.build_compare(ROOT))
+
+    def test_compare_clock_is_about_4x_denser(self):
+        counts = []
+        for name in rc.COMPARE["captures"]:
+            rows, ev, t0, _ = rc.figure_data(name, ROOT)
+            span = rc.COMPARE["span_us"] * 1000
+            prev = 0
+            n = 0
+            for t, ch, v in ev:
+                if ch == "SCL" and t0 < t <= t0 + span:
+                    n += v == 1 and prev == 0
+                if ch == "SCL":
+                    prev = v
+            counts.append(n)
+        self.assertGreater(counts[1], 3 * counts[0])
 
     def test_400k_window_is_shorter_than_100k(self):
         a = rc.build_figure("i2c_burst_read_100k", ROOT)[1]

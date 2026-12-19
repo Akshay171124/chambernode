@@ -53,12 +53,30 @@ These weak pulls are a simulation convenience. I2C practice is to use external p
 
 ## Diagram variants
 
-Three diagrams exist in `sim/`. They differ from `diagram.json` only as shown.
+Four diagrams exist in `sim/`. They differ from `diagram.json` only as shown.
 
 | File | Difference from `diagram.json` | Purpose |
 |---|---|---|
 | `diagram.json` | Baseline. | Pico, BME280, W25Q flash and the logic analyzer, all working. |
 | `diagram-sensor-absent.json` | The `bme` part has `"present": "0"`. | The BME280 chip does not acknowledge its address. Models an unplugged sensor. |
 | `diagram-bus-jammed.json` | Adds a `chip-bus-jammer` (id `jam`, `"jam": "1"`) wired to GP4 (SDA) and GP5 (SCL). | The jammer holds SDA low from the start and releases it after a number of SCL rising edges (`release_after`, default 5, `bus_jammer.chip.c:40`). Exercises I2C bus recovery. |
+| `diagram-trace.json` | The logic analyzer's `channelNames` and D0-D7 wires (see Phase 2 trace pins below). | Captures the Phase 2 task trace pins. |
 
-The chip binaries for all three are declared in `sim/wokwi.toml`.
+The chip binaries for all four are declared in `sim/wokwi.toml`.
+
+## Phase 2 trace pins
+
+`sim/diagram-trace.json` has the same parts and wiring as `diagram.json`. Only the logic analyzer differs: its `channelNames` are `T_COMMS,T_CONTROL,T_SENSOR,T_STORAGE,T_RXISR,RX,TX,SCL`, wired to GP10, GP11, GP12, GP13, GP14, GP1, GP0 and GP5. Each Phase 2 task toggles its trace GPIO while it runs. The priority-inversion demo builds reuse the same channel names with different meanings.
+
+| Channel | Pico pin | Normal build | Priority-inversion demo builds |
+|---|---|---|---|
+| D0 `T_COMMS` | GP10 | CommsTask running | High-priority task |
+| D1 `T_CONTROL` | GP11 | ControlTask running | Medium-priority task |
+| D2 `T_SENSOR` | GP12 | SensorTask running | Low-priority task |
+| D3 `T_STORAGE` | GP13 | StorageTask running | Shared resource held |
+| D4 `T_RXISR` | GP14 | UART RX interrupt handler | High-priority task waiting |
+| D5 `RX` | GP1 | UART0 RX | UART0 RX |
+| D6 `TX` | GP0 | UART0 TX | UART0 TX |
+| D7 `SCL` | GP5 | I2C0 SCL | I2C0 SCL |
+
+`tools/vcd_tool.py` measures these captures with `period-stats`, `latency`, `high-durations` and `find-preemption`. Times are printed in microseconds, rounded to 3 decimals.

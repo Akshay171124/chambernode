@@ -30,6 +30,7 @@ set(CHAMBERNODE_RP2040_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/hal/rp2040/rp2040_spi.cpp
   ${CMAKE_CURRENT_LIST_DIR}/hal/rp2040/rp2040_uart.cpp
   ${CMAKE_CURRENT_LIST_DIR}/app/main.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/app/rtos/rtos_clock.cpp
   ${CMAKE_CURRENT_LIST_DIR}/app/rtos/trace.c
   ${CMAKE_CURRENT_LIST_DIR}/app/rtos/static_memory.c)
 

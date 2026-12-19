@@ -38,7 +38,8 @@ class Rp2040Uart : public SerialPort {
   // While the ISR runs, drive this GPIO high (set on entry, clear on exit) via
   // sio_hw->gpio_set/clr, like the context-switch trace. kNoPin (0xFF) = none.
   // The caller configures the pin as an SIO output. Set it before init().
-  void setIsrTracePin(uint8_t pin) { isrTracePin_ = pin; }
+  // A pin of 30 or more (there is no such GPIO) means none.
+  void setIsrTracePin(uint8_t pin) { isrTracePin_ = pin < 30 ? pin : kNoPin; }
 
   // Non-blocking (never waits, never yields). Copies what fits into the TX
   // ring, enables the TX interrupt, and returns the number of bytes accepted.

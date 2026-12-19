@@ -7,9 +7,10 @@
 namespace cn {
 
 // Clock for code that runs under FreeRTOS. Firmware only (not in the host
-// build). nowUs() reads the 64-bit hardware timer. sleepUs() yields to the
-// scheduler for the whole milliseconds and busy-waits only the remainder, so
-// it never spins for a tick or longer once the scheduler runs. Before the
+// build). nowUs() reads the 64-bit hardware timer. sleepUs() sleeps at least
+// `us` (never returns early, like every Clock): it yields to the scheduler for
+// whole milliseconds, re-checks the time because vTaskDelay(k) can wake after
+// only k-1 ticks, and busy-waits only the final part under 1 ms. Before the
 // scheduler starts (boot code) it busy-waits the whole time.
 class RtosClock : public Clock {
  public:

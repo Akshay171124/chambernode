@@ -46,8 +46,10 @@ void Rp2040Uart::onInterrupt() {
   }
 
   // TX: refill the FIFO from the ring until the FIFO is full or the ring is
-  // empty. Then, if the ring is empty, mask the TX interrupt (it is level
-  // sensitive and would otherwise re-fire at once). Ordering against write():
+  // empty. Then, if the ring is empty, mask the TX interrupt (the raw
+  // TX status stays latched, so it would keep re-entering the ISR). write()
+  // pends this IRQ itself, because enabling TXIM on an idle UART does not
+  // raise it. Ordering against write():
   //   producer: (1) push bytes into tx_ (release store of head)
   //             (2) set TXIM
   //   ISR:      (a) drain tx_ -> FIFO, ring seen empty
@@ -85,7 +87,16 @@ size_t Rp2040Uart::write(ByteSpan data) {
   const size_t free = kTxRingSize - tx_.size();
   const size_t n = data.size < free ? data.size : free;
   for (size_t i = 0; i < n; ++i) (void)tx_.push(data.data[i]);
-  if (n != 0) hw_set_bits(&uart_get_hw(uart0)->imsc, UART_UARTIMSC_TXIM_BITS);
+  if (n != 0) {
+    hw_set_bits(&uart_get_hw(uart0)->imsc, UART_UARTIMSC_TXIM_BITS);
+    // Setting TXIM alone does not start an idle UART: the PL011 TX interrupt
+    // is raised when the FIFO level crosses down to the trigger level, and
+    // with an empty FIFO since reset there has been no crossing, so no
+    // interrupt would come until some RX byte entered the ISR. Pend the IRQ
+    // so the ISR (the only consumer of tx_) runs the refill now. If it finds
+    // nothing to do it masks TXIM again.
+    irq_set_pending(UART0_IRQ);
+  }
   return n;
 }
 

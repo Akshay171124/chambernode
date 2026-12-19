@@ -31,6 +31,7 @@
 
 #define INCLUDE_vTaskDelayUntil 1
 #define INCLUDE_vTaskDelay 1
+#define INCLUDE_xTaskGetSchedulerState 1
 
 #define configCHECK_FOR_STACK_OVERFLOW 2
 #define configASSERT(x) do { if (!(x)) { __asm volatile("bkpt #0"); for (;;) {} } } while (0)

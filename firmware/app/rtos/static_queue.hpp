@@ -37,8 +37,16 @@ class StaticQueue : public Sink<T>, public MailboxReader<T> {
   // before any post happens. Task context only, not from an ISR.
   void setNotifyOnPost(TaskHandle_t task) { notify_ = task; }
 
+  // Task context only: it uses the non-FromISR queue and notify calls. An ISR
+  // producer uses an SpscRing plus a FromISR notify (as the UART RX does).
   [[nodiscard]] bool post(const T& v) override {
-    const BaseType_t ok = (N == 1) ? xQueueOverwrite(handle_, &v) : xQueueSend(handle_, &v, 0);
+    configASSERT(!portCHECK_IF_IN_ISR());
+    BaseType_t ok;
+    if constexpr (N == 1) {
+      ok = xQueueOverwrite(handle_, &v);
+    } else {
+      ok = xQueueSend(handle_, &v, 0);
+    }
     if (ok != pdTRUE) return false;
     if (notify_ != nullptr) (void)xTaskNotifyGive(notify_);
     return true;

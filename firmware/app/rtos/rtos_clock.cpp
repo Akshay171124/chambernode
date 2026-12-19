@@ -3,6 +3,7 @@
 #include "FreeRTOS.h"
 #include "pico/time.h"
 #include "task.h"
+#include "util/sleep_at_least.hpp"
 
 namespace cn {
 
@@ -14,10 +15,9 @@ void RtosClock::sleepUs(uint32_t us) {
     return;
   }
   // 1 tick = 1 ms (configTICK_RATE_HZ 1000).
-  const uint32_t ms = us / 1000u;
-  const uint32_t rest = us % 1000u;
-  if (ms >= 1u) vTaskDelay(pdMS_TO_TICKS(ms));
-  if (rest != 0u) busy_wait_us(rest);
+  sleepAtLeastUs(
+      us, [] { return static_cast<uint32_t>(time_us_64()); },
+      [](uint32_t ms) { vTaskDelay(pdMS_TO_TICKS(ms)); });
 }
 
 }  // namespace cn
